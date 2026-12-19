@@ -9,6 +9,7 @@
     "posttest": "node scripts/mutate.js",
     "mutate": "node scripts/mutate.js",
     "demo": "node scripts/demo.js",
+    "web": "node scripts/web.js",
     "replay": "node src/cli.js replay fixtures/configs/checkout.json fixtures/checkout.witness.json"
   }
 }

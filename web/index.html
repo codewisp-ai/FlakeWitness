@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FlakeWitness · Local lab</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+<header><div><strong><span class="logo">✳</span> FlakeWitness</strong><small>● &nbsp; LOCAL RUNNER</small></div></header>
+<main>
+  <div class="intro"><div><p class="overline">PRECISION &nbsp; / &nbsp; TEST DIAGNOSTICS</p>
+    <h1>Isolate a failing interaction</h1></div><output id="status" role="status">Ready</output></div>
+  <div class="grid">
+    <aside>
+      <h2>01 &nbsp; Build a seed</h2>
+      <label for="preset">Suite preset</label><select id="preset"></select>
+      <p id="target"></p>
+      <div id="factors"></div>
+      <button id="find" class="primary">Find &amp; Verify Root Cause</button>
+    </aside>
+    <article>
+      <section>
+        <h2>02 &nbsp; Reduction funnel</h2>
+        <div id="summary"></div>
+        <div class="legend"><span class="fail">Exact failure</span><span class="pass">Pass</span><span class="other">Other</span></div>
+        <div id="timeline" tabindex="0" aria-label="Live search probes"></div>
+      </section>
+      <section>
+        <h2>03 &nbsp; Independent verification</h2>
+        <div id="matrix"></div>
+        <code id="fingerprint"></code>
+      </section>
+      <section>
+        <h2>04 &nbsp; Tamper sandbox</h2>
+        <p>Change the saved claim and run the verifier again without searching.</p>
+        <textarea id="claim" aria-label="Witness JSON" spellcheck="false" placeholder="Verified or candidate witness JSON"></textarea>
+        <div class="actions"><button id="verify" class="primary">Run Standalone Verifier</button>
+        <button id="tamper">Tamper Witness</button><button id="save">Download witness.json</button></div>
+      </section>
+    </article>
+  </div>
+  <footer>Local evidence only · Verification applies to these runs under this configuration.</footer>
+</main>
+</body></html>
