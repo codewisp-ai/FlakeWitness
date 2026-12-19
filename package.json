@@ -4,5 +4,9 @@
   "private": true,
   "type": "module",
   "engines": {"node": ">=18.18.0"},
-  "scripts": {"test": "node --test"}
+  "scripts": {
+    "test": "node --test",
+    "demo": "node scripts/demo.js",
+    "replay": "node src/cli.js replay fixtures/configs/checkout.json fixtures/checkout.witness.json"
+  }
 }

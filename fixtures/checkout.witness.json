@@ -1,0 +1,28 @@
+{
+  "adapter": "node-assert-v1",
+  "config": {
+    "schemaVersion": 1,
+    "scenario": "checkout",
+    "sequence": [
+      "read1",
+      "read2",
+      "read3",
+      "login",
+      "read4",
+      "read5",
+      "read6",
+      "read7",
+      "read8"
+    ],
+    "env": "FW_MODE=strict",
+    "repeats": 3,
+    "timeoutMs": 10000,
+    "candidateLimit": 80
+  },
+  "expectedAssertion": "checkout.guest",
+  "retained": [
+    "login",
+    "FW_MODE=strict"
+  ],
+  "observedRuns": 60
+}
