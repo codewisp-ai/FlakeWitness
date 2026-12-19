@@ -1,8 +1,8 @@
-# FlakeWitness terminal demo
+# Two-minute demo
 
-1. Run `npm run demo`. Read the three passing rows. Point out the same named checkout assertion fails only when login and strict mode occur together.
-2. Open `fixtures/checkout.witness.json`. Show the nine ordered steps and one override, then the two retained factors. Search observed 60 child runs.
-3. Run `npm run replay`. Show three fresh matching failures. Without login, all three runs pass. Without strict mode, all three pass again.
-4. Close with “This witness is 1-minimal, verified in these runs under this configuration.” Show the completed `npm test` summary and mutation checks.
+1. Run `npm run demo`. The checkout target throws “guest tax missing” only with all three retained factors in this removal matrix.
+2. Open the local lab after `npm run web`. Choose Compound checkout. Start Find & Verify Root Cause and show the shrinking seed. If time is short, use Welcome email.
+3. Explain the fresh repeat pills, each passing removal and the suite digest. Download the witness. Drop one factor with Tamper Witness and run the standalone verifier. Show rejected-reproduction.
+4. Run `npm run replay` for the original saved checkout claim. Close with “1-minimal, verified in these runs under this configuration.” Show the completed `npm test` output.
 
-For a live reduction use the README find command with an unused path. The saved demo needs no preceding find.
+Keep recordings outside the repository.

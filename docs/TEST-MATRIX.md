@@ -1,32 +1,57 @@
-# Verification record
+# FlakeWitness v2 verification record
 
-19 Dec 2026 UTC · Windows NT 10.0.26300 · Node.js 24.11.0 · npm 11.6.1
+Local Windows NT 10.0.26300, 19 December 2026. Each full run uses npm's default test and posttest lifecycle. No installation or network service is required by the suite. The web tests bind only to loopback.
 
-| Revision | Check | Observed |
-|---|---|---|
-| 8ca5a1c | Phase 1 before search | 5/5 including three passes, combined checkout.guest failure, ordering and isolation |
-| 173f075 | Search and controls | 12/12 |
-| 491473b | Validation and independent replay | 15/15 |
-| 04d83c4 | Clean local clone completed 15:50:33 UTC | 22/22, demo, saved replay, new find and verify passed |
-| 0b6e570 | Added npm posttest mutation gate | 22/22 and 4/4 killed |
+| Node | npm | Tests | Mutants killed | Demo, replay and CLI help |
+|---|---|---|---|---|
+| 18.18.0 | 9.8.1 | 23/23 | 8/8 | passed |
+| 20.19.0 | 10.8.2 | 23/23 | 8/8 | passed |
+| 22.14.0 | 10.9.2 | 23/23 | 8/8 | passed |
+| 24.11.0 | 11.6.1 | 23/23 | 8/8 | passed |
 
-## What was exercised
+No warnings appeared in the recorded command output. After strengthening API input validation the web integration test was repeated on 18 and 24. Versions 20 and 22 ran the full suite with that change. Standalone npm run mutate also killed all eight on Node 24.
 
-- Three separate 1,024-subset in-memory tables for environment, order and their interaction gave the expected unique minimal sets. All 256 Boolean functions on three ordered factors were checked for seed handling or one-deletion minimality. These are synthetic oracle checks, separate from real subprocess tests.
-- Actual checkout search evaluated 20 candidates × 3 runs = 60, retaining login and FW_MODE=strict. Replay gave three matching failures and six passing removal runs. The order and environment scenarios each reduced to their one required factor. Constant failure reduced to an empty set.
-- Login followed by logout passed and stopped at the seed. The reversed pair failed in strict mode. Repeated trials checked in-memory state, marker cleanup and host override isolation.
-- CLI covered mixed outcomes, hang, crash, setup failure, mismatched assertion, steady pass, malformed and oversize documents, changed counts, missing or extra factors and invalid witness metadata. No unexpected search or replay failure surfaced.
-- Source inspection found no network APIs or external dependencies in runtime or tests. Clean local cloning and execution required no install. No packet capture was performed.
+No macOS or Linux execution was available. The CLI and worker use Node paths and direct child spawning. Filesystem and process isolation are for reproducibility. They provide no kernel, network or race-scheduling sandbox.
+
+## Evidence by test file
+
+| File | Checks |
+|---|---|
+| test/search.test.js | Three independent 1,024-subset tables, all 256 Boolean functions of three ordered factors, mixed and different outcomes, timeout, limits and repeat counts |
+| test/cli.test.js | All four actual suites, setup and crash outcomes, child environment, marker cleanup, async order, literal hostile labels, passing cleanup seed, CLI help, exclusive output, captured error and altered witness or suite |
+| test/verify.test.js | Decoded duplicate keys, negative zero, malformed input and schema bounds, fingerprint mismatch, ordered claims, fresh runs and removal policy |
+| test/web.test.js | Local assets, query strings, HEAD, method and origin restrictions, body limit, subset validation, streamed mixed seed, verified diagnosis, standalone replay and rejection of changed claims |
+
+## Fixture outcomes
+
+The real search tests use one repeat per candidate for the three reductions and constant failure. Cyclic behavior uses three. The shipped checkout witness uses three repeats and was generated with 132 child runs across 44 distinct probes. The full demo and replay commands independently run 12 fresh children each.
+
+| Config | Result |
+|---|---|
+| order | createDuplicateUser alone triggers duplicate email sent |
+| timezone | TZ alone shifts the invoice date. The message is captured from the seed. |
+| checkout | seedPromoCache, loginAdmin and FW_STRICT_TAX together trigger guest tax missing. Three matching failures. Each removal passes three times. |
+| stochastic | Two passes then a different error when no message was supplied. Mixed, inconclusive. |
+| hang | Child killed on timeout |
+| constant | Empty witness still reproduces |
+
+The initial checkout fixture used an assertion that appended a value diff on the installed runtime. Exact comparison correctly declined to reduce it. The fixture now throws a stable error message. The matcher still checks the complete message.
 
 ## Mutation checks
 
-Each temporary copy runs the ordinary suite once. A kill requires the expected named test to fail. The copy omits posttest to prevent recursion.
+Each mutation runs a named test in an isolated temporary copy. The unmodified copy must pass the selected test before the edit. A kill requires that test to fail under the TAP reporter. Unrelated failures do not count.
 
-| Injected fault | Detecting test | Result |
-|---|---|---|
-| Shrink on mixed | mixed, different and timeout cannot shrink a pair | killed |
-| Assume reproduction without executing | empty witness still needs fresh reproduction | killed |
-| One extra repeat | repeat exactly as planned | killed |
-| Treat timeout as matching failure | real child outcomes remain distinct | killed |
+| Fault | Detecting test |
+|---|---|
+| Shrink on mixed | mixed, different and timeout cannot shrink a pair |
+| Assume reproduction | fresh verification |
+| Extra repeat | repeat exactly as planned |
+| Map timeout to failure | timeout stays distinct |
+| Ignore changed digest | suite hash mismatch |
+| Accept duplicate keys | decoded duplicate keys |
+| Accept negative zero | negative zero input |
+| Inherit parent environment | minimal child environment |
 
-These four edits exercise selected policies. They give no general coverage percentage. Only the local Windows and Node configuration above was exercised.
+These eight edits measure specific policies. They do not estimate general defect coverage.
+
+A separate headless Edge check exercised the welcome-email UI with one selected step, observed verified, dropped that step with Tamper Witness, and observed rejected-reproduction. The automated HTTP tests cover the API independently.

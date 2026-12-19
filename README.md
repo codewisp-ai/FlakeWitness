@@ -1,82 +1,104 @@
-# FlakeWitness | Precision
+# FlakeWitness · Precision
 
-Why does checkout pass alone and fail after another test? FlakeWitness reduces a supplied failing sequence, saves the factors as data, then reruns the claim and every single removal in fresh processes.
+A guest checkout fails after an admin logs in. Which earlier steps and environment settings are needed to reproduce it?
 
-Code Olympics Winter 2026 · Precision · local Node.js assertion runner only.
+FlakeWitness reduces a supplied failing sequence from a trusted local Node.js suite. It saves a JSON witness and independently checks the exact error with every retained factor, then with each factor removed.
 
-## Run locally
+## Quick start
 
-Use Node.js **24.11.0** with npm (tested with 11.6.1 on Windows). No installation, dependencies, credentials or servers. The engine floor is 18.18.0. Only the pinned version was tested.
+Use Node.js 18.18.0 or newer and npm. The project uses built-ins only. From the project root with default npm lifecycle settings, run the complete suite with one command.
 
 ```sh
 npm test
-npm run demo
-npm run replay
 ```
 
-The first command includes four mutation checks via npm's posttest hook. Run them separately with `npm run mutate`. Use default npm lifecycle settings. In Windows PowerShell, `npm.cmd` also works.
+| Command | Purpose |
+|---|---|
+| `npm run demo` | Show the checkout interaction and its three controls |
+| `npm run replay` | Replay the saved witness and print every outcome |
+| `npm run web` | Open the local lab at http://127.0.0.1:4173 in your browser |
+| `npm run mutate` | Repeat the eight mutation checks included in posttest |
+| `node src/cli.js --help` | Show CLI syntax |
 
-| Precursor | Environment override | checkout.guest |
-|---|---|---|
-| none | none | PASS |
-| login | none | PASS |
-| none | FW_MODE=strict | PASS |
-| login | FW_MODE=strict | FAIL |
+PowerShell users can use `npm.cmd`. Start the web server before opening the address. Set `FLAKEWITNESS_PORT` to change its port. The browser offers four presets, subset selection, live probes, a removal matrix, JSON download and standalone tamper checks. It never accepts a new suite path. Use the CLI for your own trusted code.
 
-Login changes an in-memory session. Strict checkout requires a guest. The demo checks all four rows, and replay tests the [saved witness](fixtures/checkout.witness.json) without searching. A verified result means **verified in these runs under this configuration**. Here the exact assertion failed 3/3 times and removing either factor passed 3/3 times.
-
-## Make another witness
+### Diagnose and replay
 
 ```sh
 node src/cli.js find fixtures/configs/checkout.json witness.json
 node src/cli.js verify fixtures/configs/checkout.json witness.json
+node src/cli.js replay fixtures/configs/checkout.json witness.json
 ```
 
-Choose a new output filename each time. Find writes exclusively and leaves existing files untouched. It exports a candidate, including the normalized scenario, expected assertion, ordered factors and actual total search run count. Save stdout for the detailed observations. Verify (alias replay) takes an independent local config and ignores historical counts when deciding the result. Exit 0 means candidate written or replay verified, 1 means no candidate or verification unsuccessful, 2 means invalid input or I/O error.
+Find requires an unused output path. Use `--` before filenames beginning with a dash. Verify and replay are equivalent. Exit 0 means a candidate was written or a replay verified. Exit 1 means a seed did not reproduce, evidence was inconclusive or a claim was rejected. Exit 2 means invalid input or an I/O error. The witness stores the normalized config, including environment values. Keep secrets out of it.
 
-### Input and limits
+[Checkout](fixtures/configs/checkout.json) starts with ten steps and five environment variables. The [saved witness](fixtures/checkout.witness.json) retains two steps and one override.
 
-Supply a local JSON file like [checkout](fixtures/configs/checkout.json), [order](fixtures/configs/order.json) or [environment](fixtures/configs/environment.json). UTF-8, no BOM, at most 256 KiB, unique keys and no extra fields.
-
-| Field | Contract |
+| Fresh run group | Expected outcome |
 |---|---|
-| schemaVersion | 1 |
-| scenario | checkout, order, environment, steady, constant, mixed, hang, crash or different |
-| sequence | Ordered unique IDs from login, logout, read1 through read9, broken. Empty is allowed. |
-| env | Explicit null or "FW_MODE=strict" |
-| repeats | 1–7, default 7 |
-| timeoutMs | 1–10000 per child, default 10000 |
-| candidateLimit | 1–80 distinct candidates including the seed, default 80 |
+| seedPromoCache + loginAdmin + FW_STRICT_TAX=1 | 3/3 guest tax missing |
+| Remove seedPromoCache | 3/3 pass |
+| Remove loginAdmin | 3/3 pass |
+| Remove FW_STRICT_TAX | 3/3 pass |
 
-The last six scenarios exercise pass, unconditional failure, every-third-run failure, strict-mode hang, crash and assertion mismatch. The repeat index drives mixed behavior deterministically. Logout clears login state. Read steps are decoys. Broken simulates a setup error.
+This is **1-minimal, verified in these runs under this configuration**. Other failing sets can exist. Removing multiple factors at once may produce a smaller failing set.
 
-**Reset happens on every trial.** The adapter starts a new Node process in a fresh temporary directory with a small environment allowlist. Selected steps and target share that one process. Only the fixed local script receives validated identifiers, with shell execution disabled. The 60-second budget for each search or verification limits new trials and caps child timeouts to the remaining time. OS startup and filesystem cleanup can add overhead.
+## Bring a trusted suite
 
-### Decisions and evidence
+Export a plain object named `tests` from a project-local `.mjs` file. Each own property names a synchronous or async function. The same context object is passed to the selected steps in sequence and then to the target. It starts with `cwd` and zero-based `trialIndex`. For example, save this as `example.mjs`.
 
-1. Check the supplied full sequence first. A pass yields `seed-did-not-reproduce`. An earlier login can still matter if a later logout hid it. A mixed or abnormal seed is inconclusive.
-2. Check the empty set. A matching failure here can yield an empty witness. Otherwise split contiguous chunks and test each chunk and its ordered complement. Only a unanimous exact assertion failure permits shrinking. Increase granularity on no progress and stop at single removals or length one. Search caches within one invocation only.
-3. Replay imports no search logic. It runs every planned repeat for the candidate and every one-factor removal within its own budget. A passing candidate rejects reproduction. A removal reproducing the named failure rejects 1-minimality. Mixed results, timeout, crash, setup error, different assertion and incomplete runs cannot verify a row. Each row retains its outcomes even if another row already disproves the claim.
-4. A verified 1-minimal result concerns individual deletions. Other reproducing sets may exist, including shorter ones. Repetition provides bounded evidence and cannot guarantee future behavior.
+```js
+export const tests = {
+  async warmCache(ctx) { ctx.stale = true; },
+  readPrice(ctx) {
+    if (ctx.stale && process.env.STRICT === '1') throw Error('stale price');
+  }
+};
+```
 
-Prior art includes [Zeller's Delta Debugging project](https://www.st.cs.uni-saarland.de/dd/) for reduction and [Hypothesis failure replay](https://hypothesis.readthedocs.io/en/latest/tutorial/replaying-failures.html) for replayable examples. FlakeWitness applies these established ideas to ordered session state and a declared environment override with separately checked deletion evidence.
+Save this as `example.json` and run `node src/cli.js find example.json price.json` followed by `node src/cli.js verify example.json price.json`.
 
-| Non-goal | Boundary |
+```json
+{
+  "schemaVersion": 2,
+  "suite": "example.mjs",
+  "target": "readPrice",
+  "expectedError": "stale price",
+  "sequence": ["warmCache"],
+  "env": {"STRICT": "1"},
+  "repeats": 5,
+  "timeoutMs": 5000,
+  "candidateLimit": 80
+}
+```
+
+| Input | Contract |
 |---|---|
-| Concurrency and races | No scheduling or timing diagnosis |
-| External services | No network, databases or production-suite claims |
-| General execution | No arbitrary commands, flags, hooks, runners or downloaded code |
-| Sandboxing | Trust the local checkout, Node executable and local filesystem paths. Isolation resets state and provides no security sandbox. |
+| suite | Relative to the current project root. Must resolve to an existing regular .mjs file inside it. |
+| target and sequence | Names are 1–120 Unicode code points without control, format, line or paragraph separator characters or unpaired surrogates. Up to 64 distinct earlier steps. No target in the sequence. |
+| expectedError | Exact Error.message, 1–200 code points. Omit or use null to capture the first seed failure. |
+| env | Up to 16 distinct keys, sorted by key during search. ASCII identifiers up to 64 characters. No case collisions, reserved loader or system keys. String values up to 256 UTF-16 units without NUL or lone surrogates. |
+| repeats | 1–10, default 5 |
+| timeoutMs | 50–10000, default 5000 |
+| candidateLimit | 1–120 distinct probes, default 80 |
 
-## Judging and AI disclosure
+Config and witness documents are UTF-8 JSON up to 256 KiB. BOMs, duplicate decoded keys, negative zero and unknown fields are rejected. Test names are data, including punctuation and prototype names. Use console logging for diagnostics and reserve stdout for the worker protocol.
 
-| Precision rubric from the brief | Where to look |
-|---|---|
-| Functionality 30% | Four controls and one-command replay |
-| Discipline mastery 30% | Exhaustive tables, fresh removal runs and mutation checks |
-| Code quality 20% | Separate validation, execution, search and verification modules |
-| Innovation 20% | A compact witness linking the ordered interaction to auditable replay outcomes |
+### How to read the evidence
 
-OpenAI Codex assisted with design, implementation, synthetic fixtures, testing, local Git commits, documentation and the submission draft. The owner is responsible for review, registration, publication and submission.
+1. Every trial starts a fresh process in a new temporary directory. Only selected env values overlay TEMP, TMP, TMPDIR, UTC timezone, C locale and Windows SystemRoot. Steps and target share memory and files within the trial. The child uses no shell, a kill timeout and a 16 KiB output cap.
+2. Find checks the full supplied seed first. A passing seed yields `seed-did-not-reproduce`. A cleanup step may have hidden a smaller failure. A mixed seed is inconclusive. An unconditional matching error can reduce to an empty witness.
+3. Ordered delta debugging probes contiguous chunks and complements of `step:` and `env:` tokens. Only a unanimous exact target failure permits shrinking. Each search and replay has its own 60-second execution budget plus process and cleanup overhead.
+4. Verify validates the ordered claim, recomputes SHA-256 of the suite bytes and refuses changed suites before starting trials. It uses no search cache or reported run count. A matching failure after removal disproves minimality. Successful verification requires every removal to pass every time. Mixed, different, timeout, crash, setup and budget outcomes cannot establish verification.
 
-See the [test record](docs/TEST-MATRIX.md), [demo script](docs/DEMO-SCRIPT.md) and [owner checklist](docs/SUBMISSION.md).
+### Trust and non-goals
+
+- Only run trusted local suites and imports. New working directories reset relative state. There is no OS-level network, filesystem, subprocess or kernel sandbox. Suite code has your user permissions.
+- The digest covers the named suite file only. It does not authenticate a witness, fingerprint imported files, or pin the runtime. Review the config and expected message independently.
+- There is no concurrent race-scheduler control, production-service isolation or guarantee of future outcomes. The adapter runs exported functions, with no arbitrary runner commands or flags.
+
+Prior art includes [Zeller’s Delta Debugging project](https://www.st.cs.uni-saarland.de/dd/) and [Hypothesis failure replay](https://hypothesis.readthedocs.io/en/latest/tutorial/replaying-failures.html). FlakeWitness combines ordered test and environment reduction with a separately rerun removal matrix.
+
+**AI disclosure.** OpenAI Codex assisted with architecture, implementation, tests, local execution, prior Git operations and documentation. The owner reviews the work and controls publishing and submission.
+
+[Verification record](docs/TEST-MATRIX.md) · [Demo script](docs/DEMO-SCRIPT.md) · [Submission checklist](docs/SUBMISSION.md)

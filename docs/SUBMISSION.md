@@ -1,23 +1,11 @@
-# Owner handoff
+# FlakeWitness · Code Olympics Winter 2026 · Precision
 
-| Field | Entry |
-|---|---|
-| Project | FlakeWitness |
-| Lane | Precision |
-| Team | Owner to supply registered team name |
-| Public GitHub URL | Owner to supply after publication |
-| Account-free runnable artifact | Repository checkout with Node 24.11.0. Run `npm run demo` then `npm run replay`. Provide the public source archive link when published. |
-| Test command | `npm test` |
-| AI assistance | OpenAI Codex helped design, build, test, commit and document the project and draft this handoff. |
-| Final revision | Record `git rev-parse HEAD` at handoff. A commit cannot embed its own final ID. |
+FlakeWitness minimizes an ordered sequence and environment settings that reproduce a named Node.js test error. Its separate verifier checks the suite fingerprint and reruns the claim and every single-factor removal in fresh processes.
 
-FlakeWitness reduces a supplied failing sequence of local Node assertion steps and an environment override to a replayable witness. Fresh runs check the exact target failure and every single-factor removal, exposing a checkout interaction that passes both individual controls.
+- Repository URL supplied by owner — https://github.com/codewisp-ai/FlakeWitness
+- Complete test command — `npm test`
+- Runnable artifact — source ZIP with Node.js and npm. Run `npm run demo` or `npm run web`.
+- OpenAI Codex assisted with design, implementation, testing, prior Git work and documentation.
+- Owner to record the registered team name, final reviewed revision and account-free artifact URL before submission.
 
-## Owner checklist
-
-The supplied window runs from **18 Dec 2026 18:00 UTC through 21 Dec 2026 18:00 UTC**. Aim to finish by 21 Dec 16:00 UTC for a two-hour buffer. The [official brief](https://codeolympics.com/winter-2026/brief/) and forms could not be independently retrieved during preparation. Confirm dates, eligibility and required fields before acting.
-
-- Each team member completes [individual registration](https://tally.so/r/5Xb5RQ).
-- Review local history, identity, files, AI disclosure and test results. Confirm the team can explain the exact-assertion reduction rule.
-- Publish only at the owner's direction. Make the GitHub repository public by submission and keep it public at least through 8 Jan 2027. Check repository and runnable archive signed out.
-- Record the final revision, repo URL and demo link. One team member submits one Precision project via the [team form](https://tally.so/r/YjOzrd) within the window. No registration, publication or submission has been performed.
+The supplied build window is 18 Dec 2026 18:00 UTC through 21 Dec 2026 18:00 UTC. Reconfirm the [brief](https://codeolympics.com/winter-2026/brief/) and forms. Each member [registers](https://tally.so/r/5Xb5RQ). Check the public repository and artifact signed out before [one team submission](https://tally.so/r/YjOzrd). Keep the repository public at least through 8 Jan 2027. Allow a two-hour buffer before the deadline.
