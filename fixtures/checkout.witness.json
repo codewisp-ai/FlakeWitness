@@ -1,28 +1,39 @@
 {
-  "adapter": "node-assert-v1",
+  "adapter": "node-suite-v2",
   "config": {
-    "schemaVersion": 1,
-    "scenario": "checkout",
+    "schemaVersion": 2,
+    "suite": "fixtures/suites/compound-checkout.mjs",
+    "target": "guestCheckoutTotal",
+    "expectedError": "guest tax missing",
     "sequence": [
-      "read1",
-      "read2",
-      "read3",
-      "login",
-      "read4",
-      "read5",
-      "read6",
-      "read7",
-      "read8"
+      "loadCart",
+      "selectRegion",
+      "seedPromoCache",
+      "listCoupons",
+      "renderBanner",
+      "loginAdmin",
+      "estimateShipping",
+      "checkStock",
+      "selectPayment",
+      "loadCatalog"
     ],
-    "env": "FW_MODE=strict",
+    "env": {
+      "CURRENCY": "USD",
+      "FW_STRICT_TAX": "1",
+      "LOG_LEVEL": "info",
+      "NODE_ENV": "production",
+      "REGION": "west"
+    },
     "repeats": 3,
-    "timeoutMs": 10000,
+    "timeoutMs": 5000,
     "candidateLimit": 80
   },
-  "expectedAssertion": "checkout.guest",
+  "suiteSha256": "9f4e1a33e8b03dab8f5124932c3acc6ba24c266a0e6e8fbddd016e55273f3e7c",
+  "expectedError": "guest tax missing",
   "retained": [
-    "login",
-    "FW_MODE=strict"
+    "step:seedPromoCache",
+    "step:loginAdmin",
+    "env:FW_STRICT_TAX"
   ],
-  "observedRuns": 60
+  "observedRuns": 132
 }

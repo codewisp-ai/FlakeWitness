@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 2,
+  "suite": "fixtures/suites/hostile-cases.mjs",
+  "target": "hang",
+  "expectedError": null,
+  "sequence": [
+    "innocent"
+  ],
+  "env": {},
+  "repeats": 1,
+  "timeoutMs": 400,
+  "candidateLimit": 80
+}

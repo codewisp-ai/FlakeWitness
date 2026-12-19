@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { search } from '../src/search.js';
 import { measure } from '../src/classify.js';
-import { override } from '../src/runner.js';
+const override = 'env:FW_MODE';
 
 const steps = ['read1','read2','read3','login','read4','read5','read6','read7','read8',override];
 const table = predicate => ids => ({ verdict: predicate(ids) ? 'fail' : 'pass' });

@@ -1,9 +1,13 @@
 import { measure } from './classify.js';
-import { assertions } from './runner.js';
+import { claimOf, fingerprint } from './config.js';
 
-/** Rebuild the entire removal matrix. No search observations enter this API. */
-export function verify(config, retained, run) {
-  const check = measure(config, performance.now() + 60000, run);
+/** No search imports or cached observations. Each row gets new child processes. */
+export function verify(config, witness, run) {
+  const retained = claimOf(witness, config);
+  const suiteSha256 = fingerprint(config);
+  if (suiteSha256 !== witness.suiteSha256) return { status: 'rejected-suite-changed', suiteSha256 };
+  const { expectedError } = witness;
+  const check = measure({ ...config, expectedError }, performance.now() + 60000, run);
   const reproduction = check(retained);
   const removals = retained.map((removed, i) => ({
     removed, ...check(retained.filter((_, j) => i !== j))
@@ -13,6 +17,6 @@ export function verify(config, retained, run) {
   if (reproduction.verdict === 'pass') status = 'rejected-reproduction';
   else if (removals.some(row => row.verdict === 'fail')) status = 'rejected-minimality';
   else if (uncertain) status = 'inconclusive';
-  return { status, scenario: config.scenario, expectedAssertion: assertions[config.scenario],
-    retained, plannedPerRow: config.repeats, reproduction, removals };
+  return { status, target: config.target, expectedError, suiteSha256, retained,
+    plannedPerRow: config.repeats, reproduction, removals };
 }

@@ -1,1 +1,21 @@
-{"schemaVersion":1,"scenario":"order","sequence":["read1","login","read2","read3"],"env":null,"repeats":2}
+{
+  "schemaVersion": 2,
+  "suite": "fixtures/suites/welcome-email.mjs",
+  "target": "sendWelcomeEmail",
+  "expectedError": "duplicate email sent",
+  "sequence": [
+    "seedCatalog",
+    "renderFooter",
+    "checkHealth",
+    "createDuplicateUser",
+    "validateEmail",
+    "loadTemplate",
+    "previewMessage",
+    "checkLocale",
+    "flushQueue"
+  ],
+  "env": {},
+  "repeats": 3,
+  "timeoutMs": 5000,
+  "candidateLimit": 80
+}

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 2,
+  "suite": "fixtures/suites/invoice-tz.mjs",
+  "target": "invoiceDueDate",
+  "expectedError": null,
+  "sequence": [
+    "loadRates",
+    "validateCurrency",
+    "formatAmount",
+    "checkLedger"
+  ],
+  "env": {
+    "NODE_ENV": "production",
+    "LOG_LEVEL": "info",
+    "CACHE_TTL": "60",
+    "CURRENCY": "USD",
+    "REGION": "west",
+    "DEBUG_SQL": "0",
+    "TZ": "America/Los_Angeles"
+  },
+  "repeats": 3,
+  "timeoutMs": 5000,
+  "candidateLimit": 80
+}

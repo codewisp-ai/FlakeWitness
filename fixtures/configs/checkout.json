@@ -1,7 +1,28 @@
 {
-  "schemaVersion": 1,
-  "scenario": "checkout",
-  "sequence": ["read1","read2","read3","login","read4","read5","read6","read7","read8"],
-  "env": "FW_MODE=strict",
-  "repeats": 3
+  "schemaVersion": 2,
+  "suite": "fixtures/suites/compound-checkout.mjs",
+  "target": "guestCheckoutTotal",
+  "expectedError": "guest tax missing",
+  "sequence": [
+    "loadCart",
+    "selectRegion",
+    "seedPromoCache",
+    "listCoupons",
+    "renderBanner",
+    "loginAdmin",
+    "estimateShipping",
+    "checkStock",
+    "selectPayment",
+    "loadCatalog"
+  ],
+  "env": {
+    "NODE_ENV": "production",
+    "CURRENCY": "USD",
+    "LOG_LEVEL": "info",
+    "FW_STRICT_TAX": "1",
+    "REGION": "west"
+  },
+  "repeats": 3,
+  "timeoutMs": 5000,
+  "candidateLimit": 80
 }

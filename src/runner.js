@@ -3,35 +3,41 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { suitePath } from './config.js';
 
-const script = fileURLToPath(new URL('../fixtures/scripts/trial.js', import.meta.url));
-export const override = 'FW_MODE=strict';
-export const assertions = Object.freeze({
-  checkout: 'checkout.guest', environment: 'mode.default', order: 'session.clean',
-  steady: 'steady.ready', mixed: 'cycle.ready', hang: 'hang.ready',
-  crash: 'crash.ready', different: 'checkout.guest', constant: 'always.red'
-});
+const worker = fileURLToPath(new URL('./worker.js', import.meta.url));
 
-/** @param {string[]} factors Ordered steps and optional strict mode. */
-export function trial(scenario, factors, index = 0, timeout = 5000) {
+/** A single fresh child. Missing expectedError is resolved by find on the seed. */
+export function trial(config, factors, trialIndex = 0, timeout = config.timeoutMs) {
   let cwd;
   try {
     cwd = mkdtempSync(join(tmpdir(), 'flakewitness-'));
-    const env = { TEMP: cwd, TMP: cwd, TMPDIR: cwd, TZ: 'UTC', LANG: 'C' };
+    const env = { __proto__: null, TEMP: cwd, TMP: cwd, TMPDIR: cwd, TZ: 'UTC', LANG: 'C' };
     if (process.platform === 'win32') env.SystemRoot = process.env.SystemRoot;
-    if (factors.includes(override)) env.FW_MODE = 'strict';
-    const steps = factors.filter(id => id !== override);
-    const result = spawnSync(process.execPath, [script, scenario, String(index), ...steps], {
-      cwd, env, timeout, killSignal: 'SIGKILL', maxBuffer: 4096,
-      windowsHide: true, encoding: 'utf8', shell: false
+    const steps = [];
+    for (const token of factors) {
+      if (token.startsWith('step:')) steps.push(token.slice(5));
+      else {
+        const key = token.slice(4);
+        env[key] = config.env[key];
+      }
+    }
+    const input = JSON.stringify({ suitePath: suitePath(config.suite), target: config.target, steps, trialIndex });
+    const result = spawnSync(process.execPath, [worker], {
+      cwd, env, input, timeout, killSignal: 'SIGKILL', maxBuffer: 16384,
+      shell: false, windowsHide: true, encoding: 'utf8'
     });
     if (result.error?.code === 'ETIMEDOUT') return 'timeout';
-    if (result.error) return 'setup';
-    const { status, stdout } = result;
-    if (status === 0 && stdout === 'pass') return 'pass';
-    if (status === 2 && stdout === 'setup') return 'setup';
-    if (status === 1 && stdout) {
-      return stdout === assertions[scenario] ? 'fail' : 'different:' + stdout;
+    if (result.error) return result.error.code === 'ENOBUFS' ? 'crash' : 'setup';
+    const output = result.stdout.trim();
+    if (result.status === 0 && output === 'pass') return 'pass';
+    if (result.status === 2 && output === 'setup') return 'setup';
+    if (result.status === 1) {
+      let record;
+      try { record = JSON.parse(output); } catch { return 'crash'; }
+      if (typeof record?.message === 'string') {
+        return record.message === config.expectedError ? 'fail' : 'different:' + record.message;
+      }
     }
     return 'crash';
   } catch {

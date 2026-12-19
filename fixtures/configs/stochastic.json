@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 2,
+  "suite": "fixtures/suites/hostile-cases.mjs",
+  "target": "stochastic",
+  "expectedError": null,
+  "sequence": [
+    "innocent"
+  ],
+  "env": {},
+  "repeats": 3,
+  "timeoutMs": 5000,
+  "candidateLimit": 80
+}

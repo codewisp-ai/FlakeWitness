@@ -6,36 +6,38 @@ import assert from 'node:assert/strict';
 
 const faults = [
   ['search', "if (result === 'fail')", "if (result === 'fail' || result === 'mixed')",
-    'mixed, different and timeout cannot shrink a pair'],
+    'search', 'mixed, different and timeout cannot shrink a pair'],
   ['verify', 'const reproduction = check(retained)', "const reproduction = { verdict: 'fail' }",
-    'empty witness still needs fresh reproduction'],
-  ['classify', 'i < config.repeats', 'i <= config.repeats', 'repeat exactly as planned'],
-  ['runner', "return 'timeout'", "return 'fail'", 'real child outcomes remain distinct']
+    'verify', 'fresh verification'],
+  ['classify', 'i < config.repeats', 'i <= config.repeats', 'search', 'repeat exactly as planned'],
+  ['runner', "return 'timeout'", "return 'fail'", 'cli', 'timeout stays distinct'],
+  ['verify', 'suiteSha256 !== witness.suiteSha256', 'false', 'verify', 'suite hash mismatch'],
+  ['config', '!stack.at(-1).has(key)', 'true', 'verify', 'decoded duplicate keys'],
+  ['config', '!Object.is(item, -0)', 'true', 'verify', 'negative zero input'],
+  ['runner', '__proto__: null, TEMP:', '...process.env, TEMP:', 'cli', 'minimal child environment']
 ];
 
-for (const [module, before, after, testName] of faults) {
+for (const [module, before, after, file, name] of faults) {
   const cwd = mkdtempSync(join(tmpdir(), 'fw-mutant-'));
   try {
-    for (const name of ['src','test','fixtures']) {
-      cpSync(name, join(cwd, name), { recursive: true });
+    for (const path of ['package.json','src','test','fixtures']) {
+      cpSync(path, join(cwd, path), { recursive: true });
     }
-    // Keep npm test in the copy from recursively launching posttest.
-    const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
-    delete pkg.scripts.posttest;
-    writeFileSync(join(cwd, 'package.json'), JSON.stringify(pkg));
     const path = join(cwd, 'src', module + '.js');
-    const code = readFileSync(path, 'utf8');
-    assert.equal(code.split(before).length, 2, 'fault must match once');
-    writeFileSync(path, code.replace(before, after));
-    const result = spawnSync(process.execPath, [process.env.npm_execpath, 'test'], {
-      cwd, windowsHide: true, timeout: 120000, encoding: 'utf8',
-      env: { ...process.env, NO_COLOR: '1' }
+    const original = readFileSync(path, 'utf8');
+    assert.equal(original.split(before).length, 2, 'fault must match once');
+    const run = () => spawnSync(process.execPath, ['--test','--test-reporter=tap',
+      '--test-name-pattern=^' + name + '$', 'test/' + file + '.test.js'], {
+      cwd, windowsHide: true, timeout: 30000, encoding: 'utf8'
     });
-    if (result.error) throw result.error;
-    const output = result.stdout + result.stderr;
-    assert.ok(result.status === 1 && output.split('\n').some(line =>
-      /✖|not ok/.test(line) && line.includes(testName)), output);
-    console.log('KILLED', module, '-', testName);
+    const baseline = run();
+    assert.equal(baseline.status, 0, baseline.stderr + baseline.stdout);
+    assert.ok(baseline.stdout.includes('# pass 1'), baseline.stdout);
+    writeFileSync(path, original.replace(before, after));
+    const result = run();
+    assert.ok(result.status === 1 && result.stdout.split('\n').some(line =>
+      line.startsWith('not ok ') && line.includes(name)), result.stderr + result.stdout);
+    console.log('KILLED', module, '-', name);
   } finally {
     rmSync(cwd, { recursive: true, force: true, maxRetries: 2 });
   }

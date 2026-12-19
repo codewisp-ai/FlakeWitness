@@ -1,1 +1,0 @@
-{"schemaVersion":1,"scenario":"environment","sequence":["read1","login"],"env":"FW_MODE=strict","repeats":2}

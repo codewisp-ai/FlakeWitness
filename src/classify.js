@@ -7,7 +7,7 @@ export function measure(config, deadline, run = trial) {
     for (let i = 0; i < config.repeats; i++) {
       const remaining = Math.floor(deadline - performance.now());
       if (remaining < 1) break;
-      outcomes.push(run(config.scenario, factors, i, Math.min(remaining, config.timeoutMs)));
+      outcomes.push(run(config, factors, i, Math.min(remaining, config.timeoutMs)));
     }
     const complete = outcomes.length === config.repeats && performance.now() <= deadline;
     const verdict = !complete ? 'budget'
