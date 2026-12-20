@@ -4,6 +4,8 @@ Windows, Node 24.11.0, 20 December 2026. Native adapter checkpoint — 27 tests 
 
 JUnit import checkpoint — 30 tests and 9 mutation checks. CLI tests check exact recorded order, invalid placeholders, missing and passing targets, exclusive output and truncation. Additional tests exercise file grouping, references, unsupported markup, size and depth limits and ambiguous failures.
 
+Confidence checkpoint — 32 tests and 9 mutation checks. Zero-failure limits are compared with known values at 1, 2, 5 and 10 runs. Tests check monotonic tightening through 100 runs, invalid counts, omission on incomplete and non-pass rows and fresh bounds on the native search and replay.
+
 ## Historical v2 results
 
 Local Windows NT 10.0.26300, 19 December 2026. Each full run uses npm's default test and posttest lifecycle. No installation or network service is required by the suite. The web tests bind only to loopback.

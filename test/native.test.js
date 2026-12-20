@@ -11,12 +11,15 @@ const event = (name, type='test:pass', extra={}) => ({type, data:{name,nesting:0
 
 test('native find and independent replay isolate the duplicate user', () => {
   assert.equal(trial(config, []), 'pass');
-  const { witness } = find(config);
+  const { witness, observations } = find(config);
+  assert.ok(observations.some(row => row.verdict === 'pass' && row.failureRateUpperBound95 > 0));
   assert.deepEqual(witness?.retained, ['step:createDuplicateUser']);
   const proof = verify(config, witness);
   assert.equal(proof.status,'verified');
   assert.deepEqual(proof.reproduction.outcomes,['fail','fail']);
   assert.deepEqual(proof.removals[0].outcomes,['pass','pass']);
+  assert.ok(Math.abs(proof.removals[0].failureRateUpperBound95 - 0.77639320225) < 1e-10);
+  assert.ok(!('failureRateUpperBound95' in proof.reproduction));
 });
 
 test('cancelled target cannot pass', async () => {

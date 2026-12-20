@@ -4,7 +4,7 @@
 2. Run `node src/cli.js draft fixtures/junit/welcome.xml sendWelcomeEmail draft.json`. Point out the other class, skipped case and later case were excluded.
 3. Set adapter to `"node-test"`, suite to `"fixtures/suites/welcome-native.mjs"` and env to `{}`. Add `"repeats": 2` for the short demo. Leave expectedError null.
 4. Run `node src/cli.js find draft.json mail.json`. Only createDuplicateUser remains.
-5. Run `node src/cli.js verify draft.json mail.json`. Show two matching failures and two passing removals.
+5. Run `node src/cli.js verify draft.json mail.json`. Show two matching failures and two clean runs after removing createDuplicateUser. Point at `failureRateUpperBound95` on the removal. Two clean trials still leave a one-sided 95% upper limit of 77.64% assuming independent runs with a stable failure probability. This is evidence for these runs only.
 
 ### Optional browser walkthrough
 

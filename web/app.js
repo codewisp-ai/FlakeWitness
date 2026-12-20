@@ -67,6 +67,9 @@ function matrix(report) {
     row.append(node('span',item.removed ? 'Without ' + item.removed : 'Witness'));
     for (const outcome of item.outcomes) row.append(node('b',outcome.toUpperCase(),'pill ' + color(outcome)));
     row.append(node('b',item.runs + '/' + report.plannedPerRow + ' ' + item.verdict));
+    if (item.verdict === 'pass') {
+      row.append(node('small','95% upper bound · ' + (100 * item.failureRateUpperBound95).toFixed(1) + '%'));
+    }
     $('matrix').append(row);
   }
 }

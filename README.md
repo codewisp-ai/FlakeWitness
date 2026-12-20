@@ -122,6 +122,14 @@ Config and witness documents are UTF-8 JSON up to 256 KiB. BOMs, duplicate decod
 3. Ordered delta debugging probes contiguous chunks and complements of `step:` and `env:` tokens. Only a unanimous exact target failure permits shrinking. Each search and replay has its own 60-second execution budget plus process and cleanup overhead.
 4. Verify validates the ordered claim, recomputes SHA-256 of the suite bytes and refuses changed suites before starting trials. It uses no search cache or reported run count. A matching failure after removal disproves minimality. Successful verification requires every removal to pass every time. Mixed, different, timeout, crash, setup and budget outcomes cannot establish verification.
 
+### What a passing row rules out
+
+Every complete all-pass row in `find.observations` and in the `reproduction` or `removals` rows of verify and replay includes `failureRateUpperBound95`. Other verdicts omit that field. The verifier computes it from its own fresh runs. It never changes the shrink or verification rules.
+
+For zero failures in n independent runs with a constant failure probability, the one-sided 95% Clopper–Pearson upper limit is `1 - 0.05 ** (1 / n)`. At this probability the chance of seeing n clean runs is 5%. Two passes leave an upper limit of 77.64%. Ten passes still leave 25.89%. For a real 5% failure rate the chance of ten clean runs is about 60%.
+
+These are individual row limits, conditional on the stated model. Fresh processes cannot guarantee independence or a stable failure rate. Adaptive search and multiple comparisons preclude reading this as a 95% guarantee for the whole witness.
+
 ### Trust and non-goals
 
 - FlakeWitness focuses on independently rechecking a 1-minimal reproducer. Its scope is JUnit XML for candidate order and local Node suites, including Node’s built-in test runner. It does not provide general Jest, Mocha or pytest detection and quarantine. [flakewall](https://pypi.org/project/flakewall/) covers multi-run scoring and CI quarantine.
