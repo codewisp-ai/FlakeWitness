@@ -43,6 +43,23 @@ Find requires an unused output path. Use `--` before filenames beginning with a 
 
 This is **1-minimal, verified in these runs under this configuration**. Other failing sets can exist. Removing multiple factors at once may produce a smaller failing set.
 
+## Draft from a CI report
+
+```sh
+node src/cli.js draft fixtures/junit/welcome.xml sendWelcomeEmail draft.json
+```
+
+This only derives candidate order. It runs no code and performs no flake detection. The target must be a unique failing or errored case. Earlier non-skipped cases must match its classname and file when present. Report order may differ from execution order, especially in parallel CI. Check the draft against the source.
+
+Replace the three null placeholders with `"adapter": "node-test"`, `"suite": "fixtures/suites/welcome-native.mjs"` and `"env": {}` for this example. Leave `expectedError` null for seed capture. Use an unused filename for every output.
+
+```sh
+node src/cli.js find draft.json mail.json
+node src/cli.js verify draft.json mail.json
+```
+
+The restricted UTF-8 XML reader accepts testsuites, testsuite and testcase elements, failure/error/skipped results, properties and output text, comments, CDATA and built-in or numeric references. It rejects DTDs, external entities, namespaces, unsupported elements, malformed documents, files over 256 KiB and nesting beyond 64 elements. No environment or test command comes from XML.
+
 ## Run existing Node tests
 
 Schema version 3 requires `adapter`. For a file with ordinary top-level `test('name', fn)` calls use `"adapter": "node-test"`. The [native config](fixtures/configs/native.json) points at a [real ESM test file](fixtures/suites/welcome-native.mjs). No exported map is required.

@@ -1,6 +1,6 @@
 # FlakeWitness · Code Olympics Winter 2026 · Precision
 
-FlakeWitness minimizes earlier tests and environment settings that reproduce a named Node.js test error, including ordinary top-level node:test cases. Its separate verifier checks the suite fingerprint and reruns the claim and every single-factor removal in fresh processes.
+FlakeWitness can draft an ordered seed from JUnit XML and minimize earlier tests and environment settings that reproduce a named Node.js test error. Its separate verifier checks the suite fingerprint and reruns the claim and every single-factor removal in fresh processes.
 
 - Repository URL supplied by owner — https://github.com/codewisp-ai/FlakeWitness
 - Complete test command — `npm test`

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="mail" tests="7">
+    <testcase classname="mail" name="seedCatalog"/>
+    <testcase classname="billing" name="otherClass"/>
+    <testcase classname="mail" name="createDuplicateUser"/>
+    <testcase classname="mail" name="disabled"><skipped/></testcase>
+    <testcase classname="mail" name="checkHealth"/>
+    <testcase classname="mail" name="sendWelcomeEmail">
+      <failure message="duplicate email sent"><![CDATA[Error: duplicate email sent]]></failure>
+    </testcase>
+    <testcase classname="mail" name="later"/>
+  </testsuite>
+</testsuites>

@@ -1,6 +1,10 @@
 # Two-minute demo
 
-Start with the ordinary top-level tests in `fixtures/suites/welcome-native.mjs`. Run `node src/cli.js find fixtures/configs/native.json native-witness.json`, then `node src/cli.js verify fixtures/configs/native.json native-witness.json`. Only createDuplicateUser remains. Node keeps file declaration order.
+1. Show the ordinary top-level tests in `fixtures/suites/welcome-native.mjs`. Node keeps file declaration order.
+2. Run `node src/cli.js draft fixtures/junit/welcome.xml sendWelcomeEmail draft.json`. Point out the other class, skipped case and later case were excluded.
+3. Set adapter to `"node-test"`, suite to `"fixtures/suites/welcome-native.mjs"` and env to `{}`. Add `"repeats": 2` for the short demo. Leave expectedError null.
+4. Run `node src/cli.js find draft.json mail.json`. Only createDuplicateUser remains.
+5. Run `node src/cli.js verify draft.json mail.json`. Show two matching failures and two passing removals.
 
 ### Optional browser walkthrough
 

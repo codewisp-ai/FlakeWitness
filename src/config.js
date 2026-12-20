@@ -35,7 +35,7 @@ export function parse(input) {
   return value;
 }
 
-export function readDocument(path) {
+export function readBytes(path) {
   valid(statSync(path).isFile(), 'file');
   const fd = openSync(path, 'r');
   try {
@@ -47,11 +47,14 @@ export function readDocument(path) {
       if (!count) break;
       offset += count;
     }
-    return parse(buf.subarray(0, offset));
+    valid(offset <= limit, 'file size');
+    return buf.subarray(0, offset);
   } finally {
     closeSync(fd);
   }
 }
+
+export const readDocument = path => parse(readBytes(path));
 
 export function shape(obj, keys) {
   valid(obj && Object.getPrototypeOf(obj) === Object.prototype &&
@@ -73,7 +76,7 @@ export function fingerprint(config) {
   return createHash('sha256').update(readFileSync(suitePath(config.suite))).digest('hex');
 }
 
-const label = s => typeof s === 'string' && [...s].length >= 1 && [...s].length <= 120
+export const label = s => typeof s === 'string' && [...s].length >= 1 && [...s].length <= 120
   && !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}]/u.test(s);
 export const messageOK = s => typeof s === 'string' && s.length > 0 && [...s].length <= 200;
 const reserved = /^(?:PATH|PATHEXT|COMSPEC|SYSTEMROOT|WINDIR|TEMP|TMP|TMPDIR|NODE_OPTIONS|NODE_PATH|NODE_CHANNEL_FD|NODE_CHANNEL_SERIALIZATION_MODE|NODE_V8_COVERAGE|NODE_EXTRA_CA_CERTS|NODE_REDIRECT_WARNINGS|OPENSSL_CONF|LD_.*|DYLD_.*)$/i;
