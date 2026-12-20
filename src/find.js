@@ -1,10 +1,12 @@
 import { search } from './search.js';
 import { measure } from './classify.js';
 import { trial } from './runner.js';
+import { graphFingerprint } from './graph.js';
 import { fingerprint, messageOK, seedOf } from './config.js';
 
 export function find(config, onProbe = () => {}) {
   const suiteSha256 = fingerprint(config);
+  const graphSha256 = graphFingerprint(config);
   let expectedError = config.expectedError;
   // Only the first seed run may establish identity. Never learn from a subset.
   let first = true;
@@ -25,6 +27,6 @@ export function find(config, onProbe = () => {}) {
   }, config.candidateLimit);
   if (result.status !== 'candidate') return result;
   const observedRuns = result.observations.reduce((n, row) => n + row.runs, 0);
-  return { ...result, witness: { adapter: config.adapter, config, suiteSha256,
+  return { ...result, witness: { adapter: config.adapter, config, suiteSha256, graphSha256,
     expectedError, retained: result.retained, observedRuns } };
 }

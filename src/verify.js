@@ -1,4 +1,5 @@
 import { measure } from './classify.js';
+import { graphFingerprint } from './graph.js';
 import { claimOf, fingerprint } from './config.js';
 
 /** No search imports or cached observations. Each row gets new child processes. */
@@ -6,6 +7,15 @@ export function verify(config, witness, run) {
   const retained = claimOf(witness, config);
   const suiteSha256 = fingerprint(config);
   if (suiteSha256 !== witness.suiteSha256) return { status: 'rejected-suite-changed', suiteSha256 };
+  let graphSha256;
+  try {
+    graphSha256 = graphFingerprint(config);
+  } catch (error) {
+    return { status: 'inconclusive', suiteSha256, reason: error.message };
+  }
+  if (graphSha256 !== witness.graphSha256) {
+    return { status: 'rejected-suite-changed', suiteSha256, graphSha256 };
+  }
   const { expectedError } = witness;
   const check = measure({ ...config, expectedError }, performance.now() + 60000, run);
   const reproduction = check(retained);
@@ -17,6 +27,6 @@ export function verify(config, witness, run) {
   if (reproduction.verdict === 'pass') status = 'rejected-reproduction';
   else if (removals.some(row => row.verdict === 'fail')) status = 'rejected-minimality';
   else if (uncertain) status = 'inconclusive';
-  return { status, target: config.target, expectedError, suiteSha256, retained,
+  return { status, target: config.target, expectedError, suiteSha256, graphSha256, retained,
     plannedPerRow: config.repeats, reproduction, removals };
 }

@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { configOf, fingerprint, parse, readDocument, seedOf } from '../src/config.js';
 import { verify } from '../src/verify.js';
+import { graphFingerprint } from '../src/graph.js';
 
 const config = configOf(readDocument('fixtures/configs/order.json'));
-const claim = { adapter: 'suite', config, retained: ['step:createDuplicateUser'],
+const claim = { adapter: 'suite', config, graphSha256: graphFingerprint(config), retained: ['step:createDuplicateUser'],
   suiteSha256: fingerprint(config), expectedError: config.expectedError, observedRuns: 999 };
 
 test('decoded duplicate keys', () => {

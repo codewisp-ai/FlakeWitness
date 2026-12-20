@@ -120,7 +120,13 @@ Config and witness documents are UTF-8 JSON up to 256 KiB. BOMs, duplicate decod
 1. Every trial starts a fresh process in a new temporary directory. Only selected env values overlay TEMP, TMP, TMPDIR, UTC timezone, C locale and Windows SystemRoot. Steps and target share memory and files within the trial. The child uses no shell, a kill timeout and a 16 KiB output cap.
 2. Find checks the full supplied seed first. A passing seed yields `seed-did-not-reproduce`. A cleanup step may have hidden a smaller failure. A mixed seed is inconclusive. An unconditional matching error can reduce to an empty witness.
 3. Ordered delta debugging probes contiguous chunks and complements of `step:` and `env:` tokens. Only a unanimous exact target failure permits shrinking. Each search and replay has its own 60-second execution budget plus process and cleanup overhead.
-4. Verify validates the ordered claim, recomputes SHA-256 of the suite bytes and refuses changed suites before starting trials. It uses no search cache or reported run count. A matching failure after removal disproves minimality. Successful verification requires every removal to pass every time. Mixed, different, timeout, crash, setup and budget outcomes cannot establish verification.
+4. Verify validates the ordered claim, recomputes both fingerprints and refuses changed suites before starting trials. It uses no search cache or reported run count. A matching failure after removal disproves minimality. Successful verification requires every removal to pass every time. Mixed, different, timeout, crash, setup and budget outcomes cannot establish verification.
+
+### What the fingerprints cover
+
+`suiteSha256` hashes the exact entry bytes. `graphSha256` hashes a sorted list of project-relative filenames and byte digests for the entry and files Node links through static imports and re-exports. Regenerate older witnesses that lack this second field. A changed graph returns `rejected-suite-changed`. An unreadable or unresolvable graph gives an inconclusive replay before any trial.
+
+An isolated helper uses Node's experimental loader hook to record files during linking. Its first dependency exits before suite evaluation. Limits are 256 file loads, 16 MiB combined, 256 KiB of output and ten seconds. File imports must resolve inside the project. Use the same Node version and project layout for replay. The loader API can vary across Node releases.
 
 ### What a passing row rules out
 
@@ -134,7 +140,7 @@ These are individual row limits, conditional on the stated model. Fresh processe
 
 - FlakeWitness focuses on independently rechecking a 1-minimal reproducer. Its scope is JUnit XML for candidate order and local Node suites, including Node’s built-in test runner. It does not provide general Jest, Mocha or pytest detection and quarantine. [flakewall](https://pypi.org/project/flakewall/) covers multi-run scoring and CI quarantine.
 - Only run trusted local suites and imports. New working directories reset relative state. There is no OS-level network, filesystem, subprocess or kernel sandbox. Suite code has your user permissions.
-- The digest covers the named suite file only. It does not authenticate a witness, fingerprint imported files, or pin the runtime. Review the config and expected message independently.
+- Dynamic imports, CommonJS require chains, runtime data files, environment-dependent resolution and the Node runtime itself are outside the static graph guarantee. Files must remain stable throughout the command. Neither digest authenticates a witness. Review the config and expected message independently.
 - There is no concurrent race-scheduler control, production-service isolation or guarantee of future outcomes. The adapter runs exported functions, with no arbitrary runner commands or flags.
 
 Prior art includes [Zeller’s Delta Debugging project](https://www.st.cs.uni-saarland.de/dd/) and [Hypothesis failure replay](https://hypothesis.readthedocs.io/en/latest/tutorial/replaying-failures.html). FlakeWitness combines ordered test and environment reduction with a separately rerun removal matrix.

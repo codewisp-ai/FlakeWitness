@@ -6,6 +6,8 @@ JUnit import checkpoint — 30 tests and 9 mutation checks. CLI tests check exac
 
 Confidence checkpoint — 32 tests and 9 mutation checks. Zero-failure limits are compared with known values at 1, 2, 5 and 10 runs. Tests check monotonic tightening through 100 runs, invalid counts, omission on incomplete and non-pass rows and fresh bounds on the native search and replay.
 
+Static import checkpoint — 34 tests and 9 mutation checks. The graph tests exercise cyclic re-exports, a transitive helper edit, an unrelated file, a missing import and a missing or forged graph hash. A marker checks that fingerprinting does not evaluate the helper body. The v3 checkpoints were run on Windows with Node 24.11.0. The earlier version matrix below applies only to v2.
+
 ## Historical v2 results
 
 Local Windows NT 10.0.26300, 19 December 2026. Each full run uses npm's default test and posttest lifecycle. No installation or network service is required by the suite. The web tests bind only to loopback.

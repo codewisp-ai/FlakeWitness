@@ -30,6 +30,7 @@
     "candidateLimit": 80
   },
   "suiteSha256": "9f4e1a33e8b03dab8f5124932c3acc6ba24c266a0e6e8fbddd016e55273f3e7c",
+  "graphSha256": "6b78446f98462a118b3e2f536e237904912aac55d700e74dafa350ec85ccaea2",
   "expectedError": "guest tax missing",
   "retained": [
     "step:seedPromoCache",

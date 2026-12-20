@@ -60,7 +60,8 @@ function probe(item) {
 function matrix(report) {
   $('status').textContent = report.status;
   $('matrix').replaceChildren(node('p', report.expectedError || report.status));
-  $('fingerprint').textContent = 'SHA-256  ' + report.suiteSha256;
+  $('fingerprint').textContent = 'Suite SHA-256  ' + report.suiteSha256 +
+    (report.graphSha256 ? ' · Static graph SHA-256  ' + report.graphSha256 : '');
   if (!report.reproduction) return;
   for (const item of [report.reproduction,...report.removals]) {
     const row = node('div','','row');

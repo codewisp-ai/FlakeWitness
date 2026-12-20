@@ -117,7 +117,8 @@ export function subset(ids, seed) {
 }
 
 export function claimOf(doc, config) {
-  shape(doc, ['adapter','config','suiteSha256','expectedError','retained','observedRuns']);
+  shape(doc, ['adapter','config','suiteSha256','graphSha256','expectedError','retained','observedRuns']);
+  valid(typeof doc.graphSha256 === 'string', 'graph fingerprint');
   valid(doc.adapter === config.adapter && typeof doc.suiteSha256 === 'string', 'adapter or fingerprint');
   valid(messageOK(doc.expectedError) && (config.expectedError === null ||
     doc.expectedError === config.expectedError), 'expectedError');
