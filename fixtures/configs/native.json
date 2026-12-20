@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 3,
+  "adapter": "node-test",
+  "suite": "fixtures/suites/welcome-native.mjs",
+  "target": "sendWelcomeEmail",
+  "expectedError": "duplicate email sent",
+  "sequence": ["seedCatalog", "createDuplicateUser", "checkHealth"],
+  "env": {},
+  "repeats": 2
+}

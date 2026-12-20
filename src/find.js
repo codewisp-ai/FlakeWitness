@@ -25,6 +25,6 @@ export function find(config, onProbe = () => {}) {
   }, config.candidateLimit);
   if (result.status !== 'candidate') return result;
   const observedRuns = result.observations.reduce((n, row) => n + row.runs, 0);
-  return { ...result, witness: { adapter: 'node-suite-v2', config, suiteSha256,
+  return { ...result, witness: { adapter: config.adapter, config, suiteSha256,
     expectedError, retained: result.retained, observedRuns } };
 }

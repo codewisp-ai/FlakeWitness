@@ -4,7 +4,7 @@ import { configOf, fingerprint, parse, readDocument, seedOf } from '../src/confi
 import { verify } from '../src/verify.js';
 
 const config = configOf(readDocument('fixtures/configs/order.json'));
-const claim = { adapter: 'node-suite-v2', config, retained: ['step:createDuplicateUser'],
+const claim = { adapter: 'suite', config, retained: ['step:createDuplicateUser'],
   suiteSha256: fingerprint(config), expectedError: config.expectedError, observedRuns: 999 };
 
 test('decoded duplicate keys', () => {
@@ -30,7 +30,7 @@ test('JSON and path boundaries', () => {
   for (const name of ['Path','NODE_OPTIONS','LD_PRELOAD','DYLD_INSERT_LIBRARIES','SystemRoot','TEMP','TMP','TMPDIR','1x']) {
     assert.throws(() => configOf({...config,env:{[name]:'x'}}));
   }
-  const defaults = configOf({ schemaVersion:2, suite:config.suite, target:'🧊'.repeat(120),
+  const defaults = configOf({ schemaVersion:3, adapter:"suite", suite:config.suite, target:'🧊'.repeat(120),
     sequence:['constructor'], env:{Z:'',A:'x'} });
   assert.deepEqual(seedOf(defaults), ['step:constructor','env:A','env:Z']);
   assert.deepEqual([defaults.repeats,defaults.timeoutMs,defaults.candidateLimit],[5,5000,80]);

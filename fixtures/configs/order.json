@@ -1,5 +1,6 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
+  "adapter": "suite",
   "suite": "fixtures/suites/welcome-email.mjs",
   "target": "sendWelcomeEmail",
   "expectedError": "duplicate email sent",

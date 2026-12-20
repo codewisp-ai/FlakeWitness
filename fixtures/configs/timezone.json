@@ -1,5 +1,6 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
+  "adapter": "suite",
   "suite": "fixtures/suites/invoice-tz.mjs",
   "target": "invoiceDueDate",
   "expectedError": null,

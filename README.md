@@ -17,7 +17,7 @@ npm test
 | `npm run demo` | Show the checkout interaction and its three controls |
 | `npm run replay` | Replay the saved witness and print every outcome |
 | `npm run web` | Open the local lab at http://127.0.0.1:4173 in your browser |
-| `npm run mutate` | Repeat the eight mutation checks included in posttest |
+| `npm run mutate` | Repeat the nine mutation checks included in posttest |
 | `node src/cli.js --help` | Show CLI syntax |
 
 PowerShell users can use `npm.cmd`. Start the web server before opening the address. Set `FLAKEWITNESS_PORT` to change its port. The browser offers four presets, subset selection, live probes, a removal matrix, JSON download and standalone tamper checks. It never accepts a new suite path. Use the CLI for your own trusted code.
@@ -43,6 +43,19 @@ Find requires an unused output path. Use `--` before filenames beginning with a 
 
 This is **1-minimal, verified in these runs under this configuration**. Other failing sets can exist. Removing multiple factors at once may produce a smaller failing set.
 
+## Run existing Node tests
+
+Schema version 3 requires `adapter`. For a file with ordinary top-level `test('name', fn)` calls use `"adapter": "node-test"`. The [native config](fixtures/configs/native.json) points at a [real ESM test file](fixtures/suites/welcome-native.mjs). No exported map is required.
+
+```sh
+node src/cli.js find fixtures/configs/native.json native-witness.json
+node src/cli.js verify fixtures/configs/native.json native-witness.json
+```
+
+List unique literal precursor names in file declaration order. The question is which subset of naturally earlier tests reproduces the target failure. Node controls execution order. The adapter escapes the names, anchors each pattern and calls [node:test run()](https://nodejs.org/docs/latest-v24.x/api/test.html#testrunoptions) in the fresh worker. Node runs the selected file in its own subprocess. Module initialization and hooks can still run. Only a target test-code failure with the matching underlying message counts.
+
+Use flat, serial, top-level ESM tests. CommonJS, nested suites, subtests and arbitrary reordering are unsupported. Missing, skipped, cancelled, ambiguous or out-of-order selections cannot verify a claim. The adapter consumes structured events without parsing TAP. For a previous v2 config set `schemaVersion` to 3, add `"adapter": "suite"` and regenerate the witness.
+
 ## Bring a trusted suite
 
 Export a plain object named `tests` from a project-local `.mjs` file. Each own property names a synchronous or async function. The same context object is passed to the selected steps in sequence and then to the target. It starts with `cwd` and zero-based `trialIndex`. For example, save this as `example.mjs`.
@@ -60,7 +73,8 @@ Save this as `example.json` and run `node src/cli.js find example.json price.jso
 
 ```json
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
+  "adapter": "suite",
   "suite": "example.mjs",
   "target": "readPrice",
   "expectedError": "stale price",
@@ -93,6 +107,7 @@ Config and witness documents are UTF-8 JSON up to 256 KiB. BOMs, duplicate decod
 
 ### Trust and non-goals
 
+- FlakeWitness focuses on independently rechecking a 1-minimal reproducer. Its scope is JUnit XML for candidate order and local Node suites, including Node’s built-in test runner. It does not provide general Jest, Mocha or pytest detection and quarantine. [flakewall](https://pypi.org/project/flakewall/) covers multi-run scoring and CI quarantine.
 - Only run trusted local suites and imports. New working directories reset relative state. There is no OS-level network, filesystem, subprocess or kernel sandbox. Suite code has your user permissions.
 - The digest covers the named suite file only. It does not authenticate a witness, fingerprint imported files, or pin the runtime. Review the config and expected message independently.
 - There is no concurrent race-scheduler control, production-service isolation or guarantee of future outcomes. The adapter runs exported functions, with no arbitrary runner commands or flags.

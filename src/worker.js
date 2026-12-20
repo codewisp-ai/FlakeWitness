@@ -4,7 +4,12 @@ import { pathToFileURL } from 'node:url';
 // Reserve stdout for the parent. Ordinary suite logging goes to capped stderr.
 console.log = console.info = console.debug = console.error;
 async function execute() {
-  const { suitePath, target, steps, trialIndex } = JSON.parse(readFileSync(0, 'utf8'));
+  const job = JSON.parse(readFileSync(0, 'utf8'));
+  if (job.adapter === 'node-test') {
+    const { nativeTrial } = await import('./native.js');
+    return nativeTrial(job);
+  }
+  const { suitePath, target, steps, trialIndex } = job;
   const { tests } = await import(pathToFileURL(suitePath).href);
   if (!tests || ![null, Object.prototype].includes(Object.getPrototypeOf(tests))) throw Error();
   const ctx = { cwd: process.cwd(), trialIndex };

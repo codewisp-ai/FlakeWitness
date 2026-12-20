@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import assert from 'node:assert/strict';
 
 const faults = [
+  ['native', "type === 'test:cancel'", 'false', 'native', 'cancelled target cannot pass'],
   ['search', "if (result === 'fail')", "if (result === 'fail' || result === 'mixed')",
     'search', 'mixed, different and timeout cannot shrink a pair'],
   ['verify', 'const reproduction = check(retained)', "const reproduction = { verdict: 'fail' }",

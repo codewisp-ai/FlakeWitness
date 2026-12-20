@@ -79,10 +79,10 @@ export const messageOK = s => typeof s === 'string' && s.length > 0 && [...s].le
 const reserved = /^(?:PATH|PATHEXT|COMSPEC|SYSTEMROOT|WINDIR|TEMP|TMP|TMPDIR|NODE_OPTIONS|NODE_PATH|NODE_CHANNEL_FD|NODE_CHANNEL_SERIALIZATION_MODE|NODE_V8_COVERAGE|NODE_EXTRA_CA_CERTS|NODE_REDIRECT_WARNINGS|OPENSSL_CONF|LD_.*|DYLD_.*)$/i;
 
 export function configOf(doc) {
-  shape(doc, ['schemaVersion','suite','target','expectedError','sequence','env','repeats','timeoutMs','candidateLimit']);
-  const { schemaVersion, suite, target, expectedError = null, sequence, env,
+  shape(doc, ['schemaVersion','adapter','suite','target','expectedError','sequence','env','repeats','timeoutMs','candidateLimit']);
+  const { schemaVersion, adapter, suite, target, expectedError = null, sequence, env,
     repeats = 5, timeoutMs = 5000, candidateLimit = 80 } = doc;
-  valid(schemaVersion === 2 && label(target), 'version or target');
+  valid(schemaVersion === 3 && ['suite','node-test'].includes(adapter) && label(target), 'version or target');
   suitePath(suite);
   valid(expectedError === null || messageOK(expectedError), 'expectedError');
   valid(Array.isArray(sequence) && sequence.length <= 64 && sequence.every(label)
@@ -99,7 +99,7 @@ export function configOf(doc) {
     ['timeoutMs', timeoutMs, 50, 10000], ['candidateLimit', candidateLimit, 1, 120]]) {
     valid(Number.isInteger(n) && n >= min && n <= max, name);
   }
-  return { schemaVersion, suite, target, expectedError, sequence,
+  return { schemaVersion, adapter, suite, target, expectedError, sequence,
     env: Object.fromEntries(keys.map(k => [k, env[k]])), repeats, timeoutMs, candidateLimit };
 }
 
@@ -115,7 +115,7 @@ export function subset(ids, seed) {
 
 export function claimOf(doc, config) {
   shape(doc, ['adapter','config','suiteSha256','expectedError','retained','observedRuns']);
-  valid(doc.adapter === 'node-suite-v2' && typeof doc.suiteSha256 === 'string', 'adapter or fingerprint');
+  valid(doc.adapter === config.adapter && typeof doc.suiteSha256 === 'string', 'adapter or fingerprint');
   valid(messageOK(doc.expectedError) && (config.expectedError === null ||
     doc.expectedError === config.expectedError), 'expectedError');
   valid(JSON.stringify(configOf(doc.config)) === JSON.stringify(config), 'configuration');

@@ -1,7 +1,8 @@
 {
-  "adapter": "node-suite-v2",
+  "adapter": "suite",
   "config": {
-    "schemaVersion": 2,
+    "schemaVersion": 3,
+    "adapter": "suite",
     "suite": "fixtures/suites/compound-checkout.mjs",
     "target": "guestCheckoutTotal",
     "expectedError": "guest tax missing",

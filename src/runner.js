@@ -22,12 +22,14 @@ export function trial(config, factors, trialIndex = 0, timeout = config.timeoutM
         env[key] = config.env[key];
       }
     }
-    const input = JSON.stringify({ suitePath: suitePath(config.suite), target: config.target, steps, trialIndex });
+    const input = JSON.stringify({ adapter: config.adapter, suitePath: suitePath(config.suite),
+      target: config.target, steps, trialIndex, timeout });
     const result = spawnSync(process.execPath, [worker], {
       cwd, env, input, timeout, killSignal: 'SIGKILL', maxBuffer: 16384,
       shell: false, windowsHide: true, encoding: 'utf8'
     });
-    if (result.error?.code === 'ETIMEDOUT') return 'timeout';
+    if (result.error?.code === 'ETIMEDOUT' ||
+        (result.status === 3 && result.stdout?.trim() === 'timeout')) return 'timeout';
     if (result.error) return result.error.code === 'ENOBUFS' ? 'crash' : 'setup';
     const output = result.stdout.trim();
     if (result.status === 0 && output === 'pass') return 'pass';

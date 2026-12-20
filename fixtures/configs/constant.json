@@ -1,5 +1,6 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
+  "adapter": "suite",
   "suite": "fixtures/suites/hostile-cases.mjs",
   "target": "constant",
   "expectedError": null,

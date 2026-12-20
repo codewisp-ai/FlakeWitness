@@ -1,4 +1,8 @@
-# FlakeWitness v2 verification record
+# FlakeWitness v3 verification record
+
+Windows, Node 24.11.0, 20 December 2026. Native adapter checkpoint — 27 tests and 9 mutation checks. The native fixture isolates createDuplicateUser. Independent replay expects two duplicate-email failures and two passes after removal. Tests also cover literal filtering, wrong order, wrong message, and synthetic missing, skipped, nested, failed precursor and cancellation events. The ninth mutation ignores cancellation.
+
+## Historical v2 results
 
 Local Windows NT 10.0.26300, 19 December 2026. Each full run uses npm's default test and posttest lifecycle. No installation or network service is required by the suite. The web tests bind only to loopback.
 
