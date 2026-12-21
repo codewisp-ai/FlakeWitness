@@ -1,5 +1,14 @@
 # FlakeWitness v3 verification record
 
+## Investigation workspace update · 21 December 2026
+
+Linux with Node 22 passed 62 automated tests and killed all 9 mutants. New coverage: percentage and run-count derivations, outcome summaries that never read as matching failures, canonical restoration of an added factor, semantic claim diffs, immutability of the original witness, the run reducer, structured factor inspection, hostile Markdown text, the NDJSON decoder (split multibyte text, multiple lines, malformed, unknown version, duplicate completion, missing completion, out-of-order sequence), the accepted-path hook in the search (identical decisions and observations with and without it), the verify observer (identical result, no extra trials), the opt-in versioned event stream and unchanged legacy stream, raw-text witness validation (duplicate keys, negative zero, truncation, extra fields), the asset allowlist and the saved-witness route, and release of the busy flag after a client disconnect.
+
+Real-browser checks (Chromium via Playwright, local server, no console errors beyond the intentional 400 responses): full Compound checkout run (15 to 3, 80%, 12 replay trials), factor inspection and removal replay, Stale cache, Welcome email, Invoice time zone, Cyclic failure, a deselected seed that passed, an empty seed, removal and restore, an added decoy factor (rejected-minimality), changed suite and graph digests (rejected without a matrix), a count-only change, truncated JSON, duplicate keys and negative zero, a custom subset export replayed through the CLI, a double click producing one job, console filter and clear, and layouts at 1440, 1366, 1280, 768, 390 and 360 pixels in both themes. These checks used Linux and Node 22.
+
+A separate Windows run used Node 24.11.0 and Chromium 151. All 62 tests passed and all nine mutations were detected. Browser checks covered the five scenarios, two simultaneous tabs, interrupted streams and recovery, edited and malformed claims, log controls, and CLI verification of downloaded files with both matching and mismatched configurations. The three tabs had no page-level horizontal overflow in either theme at 320, 360, 390, 640, 768, 1280, 1366 and 1440 CSS pixels. Browser checks ran separately from npm test and GitHub Actions.
+
+
 ## Explanation and sharing update · 21 December 2026
 
 Windows with Node 24.11.0 and npm 11.6.1 passed 42 tests and killed all 9 mutants. The new tests cover context, file and global state traces, retained environment keys, Markdown verification evidence, script export for both adapters, literal names, multiline errors and refusal to trace or export a changed suite. The loopback API test checks the observed users.json handoff.

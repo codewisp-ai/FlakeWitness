@@ -1,50 +1,129 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FlakeWitness · Local lab</title>
+  <meta name="color-scheme" content="dark light">
+  <title>FlakeWitness · Investigation workspace</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
-<header><div><strong><span class="logo">✳</span> FlakeWitness</strong><small>● &nbsp; LOCAL RUNNER</small></div></header>
-<main>
-  <div class="intro"><div><p class="overline">PRECISION &nbsp; / &nbsp; TEST DIAGNOSTICS</p>
-    <h1>Isolate a failing interaction</h1></div><output id="status" role="status">Ready</output></div>
-  <div class="grid">
-    <aside>
-      <h2>01 &nbsp; Build a seed</h2>
-      <label for="preset">Suite preset</label><select id="preset"></select>
-      <p id="target"></p>
-      <div id="factors"></div>
-      <button id="find" class="primary">Find &amp; Verify Root Cause</button>
-    </aside>
-    <article>
-      <section>
-        <h2>02 &nbsp; Reduction funnel</h2>
-        <div id="summary"></div>
-        <div class="legend"><span class="fail">Exact failure</span><span class="pass">Pass</span><span class="other">Other</span></div>
-        <div id="timeline" tabindex="0" aria-label="Live search probes"></div>
+<a class="skip" href="#main">Skip to workspace</a>
+<header class="topbar">
+  <button id="railToggle" class="btn ghost rail-toggle" aria-expanded="false" aria-controls="rail">Factors</button>
+  <div class="brand"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><path d="M16 4l9 7-3 14H10L7 11z" class="crystal"/><path d="M11.5 16.5l3.3 3.3 6.2-7" class="tick"/></svg><strong>FlakeWitness</strong></div>
+  <nav class="tabs" role="tablist" aria-label="Workspace views">
+    <button role="tab" id="tab-investigate" aria-controls="panel-investigate" aria-selected="true">Investigate</button>
+    <button role="tab" id="tab-evidence" aria-controls="panel-evidence" aria-selected="false" tabindex="-1">Evidence</button>
+    <button role="tab" id="tab-challenge" aria-controls="panel-challenge" aria-selected="false" tabindex="-1">Challenge</button>
+  </nav>
+  <span id="engine" class="engine" title="Everything runs on this machine"><i aria-hidden="true"></i>Local engine</span>
+  <button id="theme" class="btn ghost" aria-label="Switch theme">Light</button>
+</header>
+<div class="shell">
+  <aside id="rail" class="rail" aria-label="Seed configuration">
+    <div class="rail-head"><h2>Seed</h2><button id="railClose" class="btn ghost rail-close" aria-label="Close factors">Close</button></div>
+    <label for="preset">Scenario</label>
+    <select id="preset"></select>
+    <dl id="meta" class="meta"></dl>
+    <label for="filter">Filter factors</label>
+    <input id="filter" type="search" placeholder="Filter by name" autocomplete="off">
+    <div class="row-actions">
+      <button id="selAll" class="btn small">Select all</button>
+      <button id="selNone" class="btn small">Clear</button>
+      <button id="selReset" class="btn small">Restore defaults</button>
+    </div>
+    <p id="count" class="muted" aria-live="polite"></p>
+    <h3>Ordered steps</h3>
+    <ol id="steps" class="factors"></ol>
+    <h3>Environment <button id="reveal" class="btn small" aria-pressed="false">Show values</button></h3>
+    <ul id="envs" class="factors"></ul>
+  </aside>
+  <main id="main" class="main" tabindex="-1">
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <p class="eyebrow" id="adapterLine"></p>
+        <h1 id="title">Loading scenarios…</h1>
+        <p class="target"><span class="muted">Target</span> <code id="target"></code> <span class="muted">Expected error</span> <code id="expected"></code></p>
+      </div>
+      <div class="hero-actions">
+        <span id="verdict" class="badge" role="status"></span>
+        <button id="run" class="btn primary">Run diagnosis</button>
+        <button id="saved" class="btn">Load saved checkout</button>
+        <button id="share" class="btn">Share findings</button>
+      </div>
+    </section>
+    <section id="metrics" class="metrics" aria-label="Measured totals"></section>
+    <p id="banner" class="banner" hidden></p>
+    <div id="panel-investigate" role="tabpanel" aria-labelledby="tab-investigate" class="panels two">
+      <section class="card" aria-labelledby="h-history">
+        <div class="card-head"><h2 id="h-history">Reduction history</h2>
+          <div class="seg" role="group" aria-label="History view">
+            <button id="mAccepted" aria-pressed="true">Accepted path</button>
+            <button id="mProbes" aria-pressed="false">All probes</button>
+          </div></div>
+        <div id="history" class="history"></div>
+        <div id="probeDetail" class="detail"></div>
       </section>
-      <section>
-        <h2>03 &nbsp; Independent verification</h2>
-        <div id="matrix"></div>
-        <code id="fingerprint"></code>
+      <section class="card" aria-labelledby="h-inspect">
+        <div class="card-head"><h2 id="h-inspect">Inspect a factor</h2></div>
+        <div id="inspect"></div>
       </section>
-      <section>
-        <h2>04 &nbsp; Why it fails</h2>
-        <div id="why">Run a diagnosis to see which state each retained factor hands to the target.</div>
+    </div>
+    <div id="panel-evidence" role="tabpanel" aria-labelledby="tab-evidence" class="panels" hidden>
+      <section class="card" aria-labelledby="h-verify">
+        <div class="card-head"><h2 id="h-verify">Independent verification</h2><span id="evSource" class="muted"></span></div>
+        <div id="statusInfo" class="status-info"></div>
+        <div class="scroll-x"><table id="matrix" class="matrix"></table></div>
+        <details id="uncertainty"><summary>View uncertainty details</summary><p id="uncertaintyText"></p></details>
+        <p id="digests" class="digests"></p>
       </section>
-      <section>
-        <h2>05 &nbsp; Tamper sandbox</h2>
-        <p>Change the saved claim and run the verifier again without searching.</p>
-        <textarea id="claim" aria-label="Witness JSON" spellcheck="false" placeholder="Verified or candidate witness JSON"></textarea>
-        <div class="actions"><button id="verify" class="primary">Run Standalone Verifier</button>
-        <button id="tamper">Tamper Witness</button><button id="save">Download witness.json</button></div>
+      <section class="card" aria-labelledby="h-state">
+        <div class="card-head"><h2 id="h-state">Observed shared state</h2><span class="muted">Observed in one instrumented run</span></div>
+        <div class="scroll-x"><table id="state" class="matrix"></table></div>
+        <p id="stateNote" class="muted"></p>
       </section>
-    </article>
-  </div>
-  <footer>Local evidence only · Verification applies to these runs under this configuration.</footer>
-</main>
+      <section class="card" aria-labelledby="h-compare">
+        <div class="card-head"><h2 id="h-compare">Compare with one removal</h2><span class="muted">Inspect existing runs · no execution</span></div>
+        <div id="compare"></div>
+      </section>
+    </div>
+    <div id="panel-challenge" role="tabpanel" aria-labelledby="tab-challenge" class="panels" hidden>
+      <section class="card" aria-labelledby="h-claim">
+        <div class="card-head"><h2 id="h-claim">Challenge a witness</h2><span id="claimState" class="badge"></span></div>
+        <p class="muted">Edit a copy of the claim, then replay it. The replay measures fresh runs and never reuses search results.</p>
+        <div class="row-actions" id="claimActions"></div>
+        <label for="claim">Witness JSON (sent as typed, validated strictly by the local server)</label>
+        <textarea id="claim" spellcheck="false" rows="14" aria-describedby="claimDiff"></textarea>
+        <div id="claimDiff" class="diff" aria-live="polite"></div>
+        <div id="claimResult"></div>
+      </section>
+    </div>
+    <section id="console" class="console" aria-labelledby="h-console">
+      <div class="console-head">
+        <h2 id="h-console">Execution console</h2>
+        <div class="seg" role="group" aria-label="Console filter" id="logFilter">
+          <button data-f="all" aria-pressed="true">All</button><button data-f="search" aria-pressed="false">Search</button>
+          <button data-f="verify" aria-pressed="false">Verify</button><button data-f="trace" aria-pressed="false">Trace</button>
+        </div>
+        <div class="console-actions">
+          <button id="follow" class="btn small" aria-pressed="true">Pause</button>
+          <button id="copyLog" class="btn small">Copy</button>
+          <button id="saveLog" class="btn small">Download</button>
+          <button id="clearLog" class="btn small">Clear view</button>
+          <button id="toggleLog" class="btn small" aria-expanded="true" aria-controls="logBody">Collapse</button>
+        </div>
+      </div>
+      <pre id="logBody" class="log" tabindex="0" aria-label="Execution log, read only"></pre>
+    </section>
+  </main>
+</div>
+<dialog id="shareDialog" class="dialog" aria-labelledby="h-share">
+  <form method="dialog" class="dialog-head"><h2 id="h-share">Share findings</h2><button class="btn ghost" aria-label="Close">Close</button></form>
+  <p class="warn">Exports may contain environment values and local test names. Nothing is sent anywhere. Each button saves or copies only when you press it.</p>
+  <div id="shareBody"></div>
+</dialog>
+<div id="live" class="sr-only" role="status" aria-live="polite"></div>
 </body></html>

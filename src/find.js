@@ -4,7 +4,7 @@ import { trial } from './runner.js';
 import { graphFingerprint } from './graph.js';
 import { fingerprint, messageOK, seedOf } from './config.js';
 
-export function find(config, onProbe = () => {}) {
+export function find(config, onProbe = () => {}, onAccept = () => {}) {
   const suiteSha256 = fingerprint(config);
   const graphSha256 = graphFingerprint(config);
   let expectedError = config.expectedError;
@@ -22,9 +22,9 @@ export function find(config, onProbe = () => {}) {
   });
   const result = search(seedOf(config), factors => {
     const row = check(factors);
-    onProbe({ factors, ...row });
+    onProbe(structuredClone({ factors, ...row }));
     return row;
-  }, config.candidateLimit);
+  }, config.candidateLimit, onAccept);
   if (result.status !== 'candidate') return result;
   const observedRuns = result.observations.reduce((n, row) => n + row.runs, 0);
   return { ...result, witness: { adapter: config.adapter, config, suiteSha256, graphSha256,

@@ -20,16 +20,19 @@ export function inspectClaim(config, witness) {
 }
 
 /** No search imports or cached observations. Each row gets new child processes. */
-export function verify(config, witness, run) {
+export function verify(config, witness, run, observe = () => {}) {
   const integrity = inspectClaim(config, witness);
   if (integrity.status !== 'matched') return integrity;
   const { retained, suiteSha256, graphSha256 } = integrity;
   const { expectedError } = witness;
   const check = measure({ ...config, expectedError }, performance.now() + 60000, run);
   const reproduction = check(retained);
-  const removals = retained.map((removed, i) => ({
-    removed, ...check(retained.filter((_, j) => i !== j))
-  }));
+  observe({ kind: 'reproduction', row: structuredClone(reproduction) });
+  const removals = retained.map((removed, i) => {
+    const row = { removed, ...check(retained.filter((_, j) => i !== j)) };
+    observe({ kind: 'removal', row: structuredClone(row) });
+    return row;
+  });
   const uncertain = [reproduction, ...removals].some(row => !['pass','fail'].includes(row.verdict));
   let status = 'verified';
   if (reproduction.verdict === 'pass') status = 'rejected-reproduction';

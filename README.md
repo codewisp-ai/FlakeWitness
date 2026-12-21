@@ -16,13 +16,27 @@ npm test
 |---|---|
 | `npm run demo` | Show the checkout interaction and its three controls |
 | `npm run replay` | Replay the saved witness and print every outcome |
-| `npm run web` | Open the local lab at http://127.0.0.1:4173 in your browser |
+| `npm run web` | Open the local investigation workspace at http://127.0.0.1:4173 in your browser |
 | `npm run explain` | Trace state accessed by the saved checkout witness |
 | `npm run report` | Print a PR-ready Markdown report |
 | `npm run mutate` | Repeat the nine mutation checks included in posttest |
 | `node src/cli.js --help` | Show CLI syntax |
 
-PowerShell users can use `npm.cmd`. Start the web server before opening the address. Set `FLAKEWITNESS_PORT` to change its port. The browser offers five presets, subset selection, live probes, a removal matrix, JSON download and standalone tamper checks. It never accepts a new suite path. Use the CLI for your own trusted code.
+PowerShell users can use `npm.cmd`. Start the web server before opening the address. Set `FLAKEWITNESS_PORT` to change its port. It never accepts a new suite path. Use the CLI for your own trusted code.
+
+### Investigation workspace
+
+`npm run web` opens a local, dependency-free workspace (dark by default, light on request, no remote requests) with five scenarios.
+
+- **Investigate.** Choose any subset of steps and environment keys and run a real diagnosis. The reduction history shows the accepted path (only sets that kept the exact failure) or every probe. Click a probe for its per-run outcomes and what changed from the previous accepted set.
+- **Inspect a factor.** Select a retained factor such as `loginAdmin`. The panel shows the shared state observed in one instrumented run (`ctx.role`) and its reader, plus the existing fresh runs without that factor with their uncertainty. One button creates an edited copy without the factor and replays it. That button starts new executions and says so.
+- **Evidence.** Independent verification matrix with each run labelled, the status explained in words, one-sided 95% bounds per all-pass row, digest comparison, and a side-by-side view of the full set versus the set without one factor. Opening it runs nothing.
+- **Challenge.** Edit a copy of the witness (remove or add a factor, change a digest or the historical count) and replay it without searching. The raw text is validated strictly by the server, so duplicate keys and negative zero are still rejected. Restore the original at any time. An edited claim never inherits the original verdict.
+- **Share findings.** Download the exact normalized `config.json` and `witness.json` for the run (including a custom subset), copy the CLI commands that replay them, and copy or download a Markdown report built only from results already on screen. Restore the original before sharing. The JSON files can contain environment values. The Markdown report omits those values.
+- **Execution console.** Real search, verification and trace events with measured elapsed time. Filter, pause, copy, download and clear the view. It is read only.
+- **Load saved checkout.** Replays the bundled witness with fresh runs. Its recorded search count is shown as historical.
+
+Search trials, replay trials and the state trace are counted separately. Percentages and counts come from measured results, never from the candidate limit.
 
 ### Diagnose and replay
 
@@ -165,6 +179,6 @@ These are individual row limits, conditional on the stated model. Fresh processe
 
 Prior art includes [Zeller’s Delta Debugging project](https://www.st.cs.uni-saarland.de/dd/) and [Hypothesis failure replay](https://hypothesis.readthedocs.io/en/latest/tutorial/replaying-failures.html). FlakeWitness combines ordered test and environment reduction with a separately rerun removal matrix.
 
-**AI disclosure.** OpenAI Codex assisted with architecture, implementation, tests, local execution, prior Git operations and documentation. The owner reviews the work and controls publishing and submission.
+**AI disclosure.** OpenAI Codex assisted with architecture, implementation, tests, local execution, Git operations and documentation. Claude Code assisted with the investigation workspace redesign and tests. The owner reviews the work and controls publishing and submission.
 
 [Verification record](docs/TEST-MATRIX.md) · [Demo script](docs/DEMO-SCRIPT.md) · [Submission checklist](docs/SUBMISSION.md)
