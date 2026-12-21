@@ -1,44 +1,89 @@
-# FlakeWitness · Precision
+# FlakeWitness
 
-A guest checkout fails after an admin logs in. Which earlier steps and environment settings are needed to reproduce it?
+**Find the earlier tests and environment settings that make a Node.js test fail. Give a teammate a way to check the result.**
 
-FlakeWitness reduces a supplied failing sequence from a trusted local Node.js suite. It saves a JSON witness and independently checks the exact error with every retained factor, then with each factor removed.
+[![CI](https://github.com/codewisp-ai/FlakeWitness/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/codewisp-ai/FlakeWitness/actions/workflows/ci.yml)
+[Code Olympics Winter 2026 · Precision](https://codeolympics.com/winter-2026/brief/) · [MIT](LICENSE) · [Test evidence](docs/TEST-MATRIX.md) · [Demo walkthrough](docs/DEMO-SCRIPT.md)
 
-## Quick start
+A guest buys a $10 item. The checkout should add 80¢ in tax. It does when the test runs alone. In the full suite, the guest sometimes inherits an administrator’s tax exemption. **Which parts of the earlier run do you need to keep to see the same error?**
 
-Use Node.js 18.18.0 or newer and npm. The project uses built-ins only. From the project root with default npm lifecycle settings, run the complete suite with one command.
+FlakeWitness takes a failing test sequence and its environment, removes factors while preserving order, and saves the result as a JSON **witness**. A separate verifier reruns the witness and tries removing each remaining factor in turn.
+
+## Run from a clean checkout
+
+Use Node.js 20, 22 or 24 with npm. The project uses built-in modules only. Run these commands from the repository root. You can skip `npm install`.
+
+**One command runs the Precision test suite**, including mutation checks through npm’s default `posttest` hook.
 
 ```sh
 npm test
 ```
 
-| Command | Purpose |
+| What you want to see | Command |
 |---|---|
-| `npm run demo` | Show the checkout interaction and its three controls |
-| `npm run replay` | Replay the saved witness and print every outcome |
-| `npm run web` | Open the local investigation workspace at http://127.0.0.1:4173 in your browser |
-| `npm run explain` | Trace state accessed by the saved checkout witness |
-| `npm run report` | Print a PR-ready Markdown report |
-| `npm run mutate` | Repeat the nine mutation checks included in posttest |
-| `node src/cli.js --help` | Show CLI syntax |
+| The checkout failure and three passing controls | `npm run demo` |
+| Fresh replay of the saved witness, with every outcome in JSON | `npm run replay` |
+| Interactive investigation of five bundled scenarios | `npm run web` then open [localhost](http://127.0.0.1:4173) |
+| One instrumented run showing shared state | `npm run explain` |
+| A Markdown bug report based on fresh verification | `npm run report` |
 
-PowerShell users can use `npm.cmd`. Start the web server before opening the address. Set `FLAKEWITNESS_PORT` to change its port. It never accepts a new suite path. Use the CLI for your own trusted code.
+On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`. The local server accepts bundled scenarios only. Set `FLAKEWITNESS_PORT` to change the port.
 
-### Investigation workspace
+## The checkout case
 
-`npm run web` opens a local, dependency-free workspace (dark by default, light on request, no remote requests) with five scenarios.
+The [starting configuration](fixtures/configs/checkout.json) has ten earlier steps and five environment settings. The [saved witness](fixtures/checkout.witness.json) keeps **three of 15 factors**, an **80% reduction**.
 
-- **Investigate.** Choose any subset of steps and environment keys and run a real diagnosis. The reduction history shows the accepted path (only sets that kept the exact failure) or every probe. Click a probe for its per-run outcomes and what changed from the previous accepted set.
-- **Inspect a factor.** Select a retained factor such as `loginAdmin`. The panel shows the shared state observed in one instrumented run (`ctx.role`) and its reader, plus the existing fresh runs without that factor with their uncertainty. One button creates an edited copy without the factor and replays it. That button starts new executions and says so.
-- **Evidence.** Independent verification matrix with each run labelled, the status explained in words, one-sided 95% bounds per all-pass row, digest comparison, and a side-by-side view of the full set versus the set without one factor. Opening it runs nothing.
-- **Challenge.** Edit a copy of the witness (remove or add a factor, change a digest or the historical count) and replay it without searching. The raw text is validated strictly by the server, so duplicate keys and negative zero are still rejected. Restore the original at any time. An edited claim never inherits the original verdict.
-- **Share findings.** Download the exact normalized `config.json` and `witness.json` for the run (including a custom subset), copy the CLI commands that replay them, and copy or download a Markdown report built only from results already on screen. Restore the original before sharing. The JSON files can contain environment values. The Markdown report omits those values.
-- **Execution console.** Real search, verification and trace events with measured elapsed time. Filter, pause, copy, download and clear the view. It is read only.
-- **Load saved checkout.** Replays the bundled witness with fresh runs. Its recorded search count is shown as historical.
+1. `seedPromoCache` stores an admin tax exemption in `ctx.promo`.
+2. `loginAdmin` leaves `ctx.role` set to `admin`.
+3. With `FW_STRICT_TAX=1`, [`guestCheckoutTotal`](fixtures/suites/compound-checkout.mjs) reads both values and charges 1,000 cents instead of 1,080.
 
-Search trials, replay trials and the state trace are counted separately. Percentages and counts come from measured results, never from the candidate limit.
+Run `npm run demo` to check the claim in 12 fresh processes.
 
-### Diagnose and replay
+| Experiment | Expected result for `guestCheckoutTotal` |
+|---|---|
+| All three factors together | **FAIL 3/3** with the exact message `guest tax missing` |
+| Without `seedPromoCache` | **PASS 3/3** |
+| Without `loginAdmin` | **PASS 3/3** |
+| Without `FW_STRICT_TAX` | **PASS 3/3** |
+
+The first row is the failure we want to reproduce. The demo exits successfully when all four rows match. This witness is **1-minimal, verified in these runs under this configuration**. A different or smaller failing set may exist.
+
+## Challenge the result in your browser
+
+![Checkout investigation showing 15 factors reduced to three and the observed role passed from loginAdmin to guestCheckoutTotal](docs/checkout.png)
+
+1. **Investigate.** Run `npm run web`, open the local address and choose **Run diagnosis**. Switch between **Accepted path** and **All probes** to see which reductions preserved the error. **Load saved checkout** skips search and starts a fresh replay.
+2. **Inspect.** Select `loginAdmin`. Follow the observed write to `ctx.role` and the read by the target. Open **Evidence** to compare the full witness with the trials that omitted the login. Viewing existing rows runs no tests.
+3. **Challenge.** Remove the selected factor and run the standalone verifier. Expect `rejected-reproduction`. Restore the original, add an excluded checkout step and replay. Expect `rejected-minimality` because removing that extra step still reproduces the error.
+4. **Share.** Restore the original and choose **Share findings**. Download the matching configuration and witness together. The browser builds its Markdown report from the evidence on screen. The JSON files can include environment values. Review them before sharing.
+
+The screenshot shows one local run. Search, replay and tracing are separate operations. The verifier ignores historical search counts.
+
+## Why the verdict is credible
+
+| Decision | What it protects against |
+|---|---|
+| [Check the supplied sequence first](src/find.js) | A later cleanup can hide an earlier failure. A passing start returns `seed-did-not-reproduce` and leaves smaller subsets unresolved. |
+| [Keep the order of surviving steps](src/search.js) | Reordering could introduce a different bug. Only an exact target failure on every planned run allows a reduction. |
+| [Start each trial in a fresh process and directory](src/runner.js) | Earlier steps share state with the target inside one trial. The next trial starts with a controlled environment. |
+| [Verify independently](src/verify.js) | Replay validates the claim and fingerprints, then runs new trials without calling search or trusting cached outcomes. |
+
+A different assertion, mixed results, timeout, crash, setup failure or exhausted budget cannot establish verification. The [trial classifier](src/classify.js) preserves the observations so you can tell those outcomes apart.
+
+## What the tests cover
+
+The [CI workflow](.github/workflows/ci.yml) runs the suite, demo, replay, explanation and report on Windows and Ubuntu with Node 20, 22 and 24. The [verification record](docs/TEST-MATRIX.md) separates automated checks from browser testing.
+
+| Try to break it | Where to look |
+|---|---|
+| Empty and singleton seeds, budget limits, all 256 Boolean tables over three ordered factors | [Search oracle](test/search.test.js) |
+| Order dependence, cleanup masking a failure, state leakage, crashes and timeouts | [CLI and child processes](test/cli.test.js) |
+| Empty, oversized or malformed JSON, duplicate decoded keys, negative zero, invalid paths and altered claims | [Input and replay](test/verify.test.js) · [Dependency changes](test/graph.test.js) |
+| Ambiguous JUnit cases, skipped tests and cancelled targets | [JUnit import](test/junit.test.js) · [Native adapter](test/native.test.js) |
+| Interrupted streams, malformed events, claim edits and exported evidence | [Workspace](test/workspace.test.js) · [Sharing](test/share.test.js) |
+| Deliberately introduced defects that the suite must detect | [Nine mutation checks](scripts/mutate.js) |
+
+## Find and replay a new witness
 
 ```sh
 node src/cli.js find fixtures/configs/checkout.json witness.json
@@ -48,18 +93,12 @@ node src/cli.js replay fixtures/configs/checkout.json witness.json
 
 Find requires an unused output path. Use `--` before filenames beginning with a dash. Verify and replay are equivalent. Exit 0 means a candidate was written or a replay verified. Exit 1 means a seed did not reproduce, evidence was inconclusive or a claim was rejected. Exit 2 means invalid input or an I/O error. The witness stores the normalized config, including environment values. Keep secrets out of it.
 
-[Checkout](fixtures/configs/checkout.json) starts with ten steps and five environment variables. The [saved witness](fixtures/checkout.witness.json) retains two steps and one override.
+## Reference
 
-| Fresh run group | Expected outcome |
-|---|---|
-| seedPromoCache + loginAdmin + FW_STRICT_TAX=1 | 3/3 guest tax missing |
-| Remove seedPromoCache | 3/3 pass |
-| Remove loginAdmin | 3/3 pass |
-| Remove FW_STRICT_TAX | 3/3 pass |
+Use the CLI for your own trusted local code. Open a section for a runnable example and its limits.
 
-This is **1-minimal, verified in these runs under this configuration**. Other failing sets can exist. Removing multiple factors at once may produce a smaller failing set.
-
-## Explain, reproduce, report
+<details>
+<summary><strong>Trace shared state, export a reproducer or write a report</strong></summary>
 
 Use a saved witness to inspect shared state, export a single-run reproducer or prepare a Markdown bug report.
 
@@ -73,11 +112,12 @@ node src/cli.js report  fixtures/configs/checkout.json fixtures/checkout.witness
 - **repro** exports a plain Node module for either adapter. Run `node repro.mjs`. Exit 1 means the expected error reproduced, 0 means the target passed, and 2 indicates another outcome. Keep the trusted suite and its dependencies in the same relative location. The generated script embeds selected environment values. Inspect them before sharing. The export checks both digests, but the generated script performs one trial without independent verification or fingerprint checks.
 - **report** re-verifies the witness and prints Markdown with the verdict, retained factors, fresh outcomes and confidence bounds. It includes trace clues only after successful verification. Review the output for sensitive test names and error messages before posting.
 
-The [stale-cache fixture](fixtures/configs/stale-cache.json) combines a price file, a global flag and an environment override. The dashboard shows the explanation in its “Why it fails” panel. Try `node src/cli.js explain fixtures/configs/stale-cache.json fixtures/stale-cache.witness.json`.
+The [stale-cache fixture](fixtures/configs/stale-cache.json) combines a price file, a global flag and an environment override. Open **Evidence** to see the observed shared state. Try `node src/cli.js explain fixtures/configs/stale-cache.json fixtures/stale-cache.witness.json`.
 
-The GitHub Actions workflow runs `npm test` and `npm run demo` on Windows and Ubuntu with Node 20, 22 and 24. See the [MIT license](LICENSE).
+</details>
 
-## Draft from a CI report
+<details>
+<summary><strong>Draft an ordered sequence from a JUnit XML report</strong></summary>
 
 ```sh
 node src/cli.js draft fixtures/junit/welcome.xml sendWelcomeEmail draft.json
@@ -94,7 +134,10 @@ node src/cli.js verify draft.json mail.json
 
 The restricted UTF-8 XML reader accepts testsuites, testsuite and testcase elements, failure/error/skipped results, properties and output text, comments, CDATA and built-in or numeric references. It rejects DTDs, external entities, namespaces, unsupported elements, malformed documents, files over 256 KiB and nesting beyond 64 elements. No environment or test command comes from XML.
 
-## Run existing Node tests
+</details>
+
+<details>
+<summary><strong>Run an existing node:test file</strong></summary>
 
 Schema version 3 requires `adapter`. For a file with ordinary top-level `test('name', fn)` calls use `"adapter": "node-test"`. The [native config](fixtures/configs/native.json) points at a [real ESM test file](fixtures/suites/welcome-native.mjs). No exported map is required.
 
@@ -107,9 +150,12 @@ List unique literal precursor names in file declaration order. The question is w
 
 Use flat, serial, top-level ESM tests. CommonJS, nested suites, subtests and arbitrary reordering are unsupported. Missing, skipped, cancelled, ambiguous or out-of-order selections cannot verify a claim. The adapter consumes structured events without parsing TAP. For a previous v2 config set `schemaVersion` to 3, add `"adapter": "suite"` and regenerate the witness.
 
-## Bring a trusted suite
+</details>
 
-Export a plain object named `tests` from a project-local `.mjs` file. Each own property names a synchronous or async function. The same context object is passed to the selected steps in sequence and then to the target. It starts with `cwd` and zero-based `trialIndex`. For example, save this as `example.mjs`.
+<details>
+<summary><strong>Write a suite and configure input limits</strong></summary>
+
+Export a plain object named `tests` from a project-local `.mjs` file. Each own property names a synchronous or async function. The same context object is passed to the selected steps in sequence and then to the target. It starts with `cwd` and zero-based `trialIndex`. Save this as `example.mjs`.
 
 ```js
 export const tests = {
@@ -149,7 +195,10 @@ Save this as `example.json` and run `node src/cli.js find example.json price.jso
 
 Config and witness documents are UTF-8 JSON up to 256 KiB. BOMs, duplicate decoded keys, negative zero and unknown fields are rejected. Test names are data, including punctuation and prototype names. Use console logging for diagnostics and reserve stdout for the worker protocol.
 
-### How to read the evidence
+</details>
+
+<details>
+<summary><strong>Trial isolation, search budgets and fingerprint coverage</strong></summary>
 
 1. Every trial starts a fresh process in a new temporary directory. Only selected env values overlay TEMP, TMP, TMPDIR, UTC timezone, C locale and Windows SystemRoot. Steps and target share memory and files within the trial. The child uses no shell, a kill timeout and a 16 KiB output cap.
 2. Find checks the full supplied seed first. A passing seed yields `seed-did-not-reproduce`. A cleanup step may have hidden a smaller failure. A mixed seed is inconclusive. An unconditional matching error can reduce to an empty witness.
@@ -162,7 +211,10 @@ Config and witness documents are UTF-8 JSON up to 256 KiB. BOMs, duplicate decod
 
 An isolated helper uses Node's experimental loader hook to record files during linking. Its first dependency exits before suite evaluation. Limits are 256 file loads, 16 MiB combined, 256 KiB of output and ten seconds. File imports must resolve inside the project. Use the same Node version and project layout for replay. The loader API can vary across Node releases.
 
-### What a passing row rules out
+</details>
+
+<details>
+<summary><strong>Interpret uncertainty after a passing row</strong></summary>
 
 Every complete all-pass row in `find.observations` and in the `reproduction` or `removals` rows of verify and replay includes `failureRateUpperBound95`. Other verdicts omit that field. The verifier computes it from its own fresh runs. It never changes the shrink or verification rules.
 
@@ -170,15 +222,20 @@ For zero failures in n independent runs with a constant failure probability, the
 
 These are individual row limits, conditional on the stated model. Fresh processes cannot guarantee independence or a stable failure rate. Adaptive search and multiple comparisons preclude reading this as a 95% guarantee for the whole witness.
 
-### Trust and non-goals
+</details>
 
-- FlakeWitness focuses on independently rechecking a 1-minimal reproducer. Its scope is JUnit XML for candidate order and local Node suites, including Node’s built-in test runner. It does not provide general Jest, Mocha or pytest detection and quarantine. [flakewall](https://pypi.org/project/flakewall/) covers multi-run scoring and CI quarantine.
-- Only run trusted local suites and imports. New working directories reset relative state. There is no OS-level network, filesystem, subprocess or kernel sandbox. Suite code has your user permissions.
-- Dynamic imports, CommonJS require chains, runtime data files, environment-dependent resolution and the Node runtime itself are outside the static graph guarantee. Files must remain stable throughout the command. Neither digest authenticates a witness. Review the config and expected message independently.
-- There is no concurrent race-scheduler control, production-service isolation or guarantee of future outcomes. The adapter runs exported functions, with no arbitrary runner commands or flags.
+## Scope and safety
 
-Prior art includes [Zeller’s Delta Debugging project](https://www.st.cs.uni-saarland.de/dd/) and [Hypothesis failure replay](https://hypothesis.readthedocs.io/en/latest/tutorial/replaying-failures.html). FlakeWitness combines ordered test and environment reduction with a separately rerun removal matrix.
+Run only trusted local suites and imports. Suite code has your user permissions, including filesystem and network access. A temporary working directory provides isolation for relative files. It provides no operating-system sandbox.
 
-**AI disclosure.** OpenAI Codex assisted with architecture, implementation, tests, local execution, Git operations and documentation. Claude Code assisted with the investigation workspace redesign and tests. The owner reviews the work and controls publishing and submission.
+- The two adapters support exported functions and flat, serial `node:test` cases. Arbitrary runner commands, Jest, Mocha, pytest, nested tests and concurrency diagnosis are outside scope.
+- Static fingerprints exclude dynamic imports, CommonJS dependency chains, runtime data files and the Node runtime. Files must remain stable during execution. Digests detect changes but cannot authenticate an author.
+- JUnit order is a starting hypothesis. Confirm it against actual execution, especially in parallel CI. Never put secrets into a shared configuration, witness or generated reproducer.
 
-[Verification record](docs/TEST-MATRIX.md) · [Demo script](docs/DEMO-SCRIPT.md) · [Submission checklist](docs/SUBMISSION.md)
+## Prior art
+
+[Delta Debugging](https://www.st.cs.uni-saarland.de/dd/) describes systematic failure reduction. [Hypothesis](https://hypothesis.readthedocs.io/en/latest/tutorial/replaying-failures.html) documents replay of failing examples. FlakeWitness applies these ideas to ordered Node.js tests and environment settings, with a fresh removal experiment for each retained factor.
+
+## AI disclosure
+
+We used AI coding assistants to help design the search and verification logic, implement the CLI and browser workspace, write tests, investigate failures, run local checks, prepare documentation and manage Git changes. We checked the resulting behavior through clean-checkout tests, mutation checks, browser walkthroughs and CI on Windows and Ubuntu.
