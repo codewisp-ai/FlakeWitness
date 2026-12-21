@@ -1,43 +1,55 @@
 # FlakeWitness
 
-**Find the earlier tests and environment settings that make a Node.js test fail. Give a teammate a way to check the result.**
+**Find out why a Node.js test passes alone and fails in the suite.** FlakeWitness narrows a failing run to the earlier tests and environment settings that reproduce the same error. It saves a JSON file a teammate can replay independently.
 
 [![CI](https://github.com/codewisp-ai/FlakeWitness/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/codewisp-ai/FlakeWitness/actions/workflows/ci.yml)
-[Code Olympics Winter 2026 · Precision](https://codeolympics.com/winter-2026/brief/) · [MIT](LICENSE) · [Test evidence](docs/TEST-MATRIX.md) · [Demo walkthrough](docs/DEMO-SCRIPT.md)
+[Code Olympics Winter 2026 · Precision](https://codeolympics.com/winter-2026/brief/) · [Run locally](#run-locally) · [Test evidence](docs/TEST-MATRIX.md) · [MIT](LICENSE)
 
-A guest buys a $10 item. The checkout should add 80¢ in tax. It does when the test runs alone. In the full suite, the guest sometimes inherits an administrator’s tax exemption. **Which parts of the earlier run do you need to keep to see the same error?**
+## Where did the 80¢ go?
 
-FlakeWitness takes a failing test sequence and its environment, removes factors while preserving order, and saves the result as a JSON **witness**. A separate verifier reruns the witness and tries removing each remaining factor in turn.
+In the checkout example, a guest should pay **$10.80**. The test passes alone. After an admin logs in with a cached promotion and a particular tax setting, the same guest pays **$10.00**. The test fails with `guest tax missing`.
 
-## Run from a clean checkout
+[**▶ Watch the full walkthrough on YouTube · 2:54**](https://youtu.be/nx3C_HdBbAg)
 
-Use Node.js 20, 22 or 24 with npm. The project uses built-in modules only. Run these commands from the repository root. You can skip `npm install`.
+<a href="https://youtu.be/nx3C_HdBbAg"><img src="docs/checkout-demo.png" width="640" alt="Watch FlakeWitness reduce 15 checkout factors to three. All three reproduce the error, and each single removal passes."></a>
 
-**One command runs the Precision test suite**, including mutation checks through npm’s default `posttest` hook.
+**15 factors reduced to 3 (80% fewer).** In 12 fresh trials, the three factors together reproduced the exact error three times. Each of the three single-factor removals passed three times.
+
+[0:12 Reduce the sequence](https://youtu.be/nx3C_HdBbAg?t=12) · [0:35 Trace shared state](https://youtu.be/nx3C_HdBbAg?t=35) · [0:48 Verify](https://youtu.be/nx3C_HdBbAg?t=48) · [1:14 Challenge the result](https://youtu.be/nx3C_HdBbAg?t=74) · [1:35 Share and replay](https://youtu.be/nx3C_HdBbAg?t=95) · [2:24 Import from CI](https://youtu.be/nx3C_HdBbAg?t=144)
+
+## Run locally
+
+Use Node.js 20, 22 or 24 with npm. The project uses built-in modules only. From a fresh clone, you can skip `npm install`.
+
+**Run all Precision tests with one command** from the repository root.
 
 ```sh
 npm test
 ```
 
-| What you want to see | Command |
+The [recorded run](docs/TEST-MATRIX.md) passed **62 tests** and caught **nine deliberately introduced defects**. The mutation checks run automatically through npm’s default `posttest` hook.
+
+| To try it yourself | Command |
 |---|---|
-| The checkout failure and three passing controls | `npm run demo` |
-| Fresh replay of the saved witness, with every outcome in JSON | `npm run replay` |
-| Interactive investigation of five bundled scenarios | `npm run web` then open [localhost](http://127.0.0.1:4173) |
-| One instrumented run showing shared state | `npm run explain` |
-| A Markdown bug report based on fresh verification | `npm run report` |
+| See the checkout failure and three passing controls | `npm run demo` |
+| Replay the saved witness in fresh processes and print each outcome | `npm run replay` |
+| Explore five bundled scenarios in the browser | `npm run web` then open [127.0.0.1:4173](http://127.0.0.1:4173) |
+| Trace the state shared by earlier steps and the target | `npm run explain` |
+| Generate a Markdown bug report with fresh evidence | `npm run report` |
 
 On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`. The local server accepts bundled scenarios only. Set `FLAKEWITNESS_PORT` to change the port.
 
-## The checkout case
+## What a witness proves
 
-The [starting configuration](fixtures/configs/checkout.json) has ten earlier steps and five environment settings. The [saved witness](fixtures/checkout.witness.json) keeps **three of 15 factors**, an **80% reduction**.
+A **factor** is one earlier test or one environment override. A **witness** is a JSON file that records the target, exact error, configuration, suite fingerprints and retained factors. Replay checks the files and runs the experiments again without repeating the search.
+
+The [checkout configuration](fixtures/configs/checkout.json) starts with ten earlier steps and five environment settings. The [saved witness](fixtures/checkout.witness.json) keeps just three factors, an **80% reduction**.
 
 1. `seedPromoCache` stores an admin tax exemption in `ctx.promo`.
 2. `loginAdmin` leaves `ctx.role` set to `admin`.
-3. With `FW_STRICT_TAX=1`, [`guestCheckoutTotal`](fixtures/suites/compound-checkout.mjs) reads both values and charges 1,000 cents instead of 1,080.
+3. With `FW_STRICT_TAX=1`, [`guestCheckoutTotal`](fixtures/suites/compound-checkout.mjs) reads both values and incorrectly applies the exemption to the guest.
 
-Run `npm run demo` to check the claim in 12 fresh processes.
+Run `npm run demo` to check all four rows.
 
 | Experiment | Expected result for `guestCheckoutTotal` |
 |---|---|
@@ -46,7 +58,7 @@ Run `npm run demo` to check the claim in 12 fresh processes.
 | Without `loginAdmin` | **PASS 3/3** |
 | Without `FW_STRICT_TAX` | **PASS 3/3** |
 
-The first row is the failure we want to reproduce. The demo exits successfully when all four rows match. This witness is **1-minimal, verified in these runs under this configuration**. A different or smaller failing set may exist.
+The first row is the failure we want to reproduce. The demo exits successfully when all four rows match. This witness is **1-minimal, verified in these runs under this configuration**. That means every single removal passed. A different or smaller failing set may exist, and three passes cannot guarantee future behavior.
 
 ## Challenge the result in your browser
 
@@ -57,7 +69,7 @@ The first row is the failure we want to reproduce. The demo exits successfully w
 3. **Challenge.** Remove the selected factor and run the standalone verifier. Expect `rejected-reproduction`. Restore the original, add an excluded checkout step and replay. Expect `rejected-minimality` because removing that extra step still reproduces the error.
 4. **Share.** Restore the original and choose **Share findings**. Download the matching configuration and witness together. The browser builds its Markdown report from the evidence on screen. The JSON files can include environment values. Review them before sharing.
 
-The screenshot shows one local run. Search, replay and tracing are separate operations. The verifier ignores historical search counts.
+The screenshot shows one local run. The 132 search trials helped find the witness. Only the 12 fresh replay trials determined the verdict. The trace records what one instrumented run observed.
 
 ## Why the verdict is credible
 
@@ -238,4 +250,4 @@ Run only trusted local suites and imports. Suite code has your user permissions,
 
 ## AI disclosure
 
-We used AI coding assistants to help design the search and verification logic, implement the CLI and browser workspace, write tests, investigate failures, run local checks, prepare documentation and manage Git changes. We checked the resulting behavior through clean-checkout tests, mutation checks, browser walkthroughs and CI on Windows and Ubuntu.
+We used AI coding assistants to help design the search and verification logic, implement the CLI and browser workspace, write tests, investigate failures, run local checks, prepare documentation and manage Git changes. We checked the software through clean-checkout tests, mutation checks, browser walkthroughs and CI on Windows and Ubuntu. We also used AI to draft the video script and generate the narration.
