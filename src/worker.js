@@ -9,6 +9,10 @@ async function execute() {
     const { nativeTrial } = await import('./native.js');
     return nativeTrial(job);
   }
+  if (job.trace) {
+    const { tracedTrial } = await import('./trace.js');
+    return tracedTrial(job);
+  }
   const { suitePath, target, steps, trialIndex } = job;
   const { tests } = await import(pathToFileURL(suitePath).href);
   if (!tests || ![null, Object.prototype].includes(Object.getPrototypeOf(tests))) throw Error();

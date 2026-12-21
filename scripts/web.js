@@ -6,7 +6,7 @@ import { limit, parse, readDocument, configOf, claimOf, shape, valid, seedOf, su
 
 const assets = new Map([['/', ['index.html','text/html']], ['/app.js',['app.js','text/javascript']],
   ['/style.css',['style.css','text/css']]]);
-const presets = ['order','timezone','checkout','stochastic'].map(id => ({
+const presets = ['order','timezone','checkout','stale-cache','stochastic'].map(id => ({
   id, config: configOf(readDocument('fixtures/configs/' + id + '.json'))
 }));
 

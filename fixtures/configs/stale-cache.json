@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 3,
+  "adapter": "suite",
+  "suite": "fixtures/suites/stale-cache.mjs",
+  "target": "priceSku1",
+  "expectedError": "stale price served",
+  "sequence": ["bootConfig", "warmPriceCache", "seedUsers", "setLegacyMode", "renderHeader", "checkHealth"],
+  "env": { "FW_USE_CACHE": "1", "LOG_LEVEL": "debug", "TZ": "UTC" },
+  "repeats": 2,
+  "timeoutMs": 5000,
+  "candidateLimit": 80
+}

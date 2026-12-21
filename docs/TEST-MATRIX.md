@@ -1,5 +1,13 @@
 # FlakeWitness v3 verification record
 
+## Explanation and sharing update · 21 December 2026
+
+Windows with Node 24.11.0 and npm 11.6.1 passed 42 tests and killed all 9 mutants. The new tests cover context, file and global state traces, retained environment keys, Markdown verification evidence, script export for both adapters, literal names, multiline errors and refusal to trace or export a changed suite. The loopback API test checks the observed users.json handoff.
+
+The checkout demo, explanation and report ran successfully. Independent replay of the stale-cache witness reproduced the exact error and passed all three removal controls. The trace is observational and never determines verification.
+
+## Earlier v3 checkpoints
+
 Windows, Node 24.11.0, 20 December 2026. Native adapter checkpoint — 27 tests and 9 mutation checks. The native fixture isolates createDuplicateUser. Independent replay expects two duplicate-email failures and two passes after removal. Tests also cover literal filtering, wrong order, wrong message, and synthetic missing, skipped, nested, failed precursor and cancellation events. The ninth mutation ignores cancellation.
 
 JUnit import checkpoint — 30 tests and 9 mutation checks. CLI tests check exact recorded order, invalid placeholders, missing and passing targets, exclusive output and truncation. Additional tests exercise file grouping, references, unsupported markup, size and depth limits and ambiguous failures.

@@ -1,0 +1,35 @@
+{
+  "adapter": "suite",
+  "config": {
+    "schemaVersion": 3,
+    "adapter": "suite",
+    "suite": "fixtures/suites/stale-cache.mjs",
+    "target": "priceSku1",
+    "expectedError": "stale price served",
+    "sequence": [
+      "bootConfig",
+      "warmPriceCache",
+      "seedUsers",
+      "setLegacyMode",
+      "renderHeader",
+      "checkHealth"
+    ],
+    "env": {
+      "FW_USE_CACHE": "1",
+      "LOG_LEVEL": "debug",
+      "TZ": "UTC"
+    },
+    "repeats": 2,
+    "timeoutMs": 5000,
+    "candidateLimit": 80
+  },
+  "suiteSha256": "fb4b60b4a47e445bc35955441a69c5fe52a0128d5540d3dc1b2f75dcc6ac6040",
+  "graphSha256": "f677548a3776d1498bb4a7698a11d8986550a172511399a78a320e9e18070280",
+  "expectedError": "stale price served",
+  "retained": [
+    "step:warmPriceCache",
+    "step:setLegacyMode",
+    "env:FW_USE_CACHE"
+  ],
+  "observedRuns": 56
+}

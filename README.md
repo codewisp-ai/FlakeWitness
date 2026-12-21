@@ -17,10 +17,12 @@ npm test
 | `npm run demo` | Show the checkout interaction and its three controls |
 | `npm run replay` | Replay the saved witness and print every outcome |
 | `npm run web` | Open the local lab at http://127.0.0.1:4173 in your browser |
+| `npm run explain` | Trace state accessed by the saved checkout witness |
+| `npm run report` | Print a PR-ready Markdown report |
 | `npm run mutate` | Repeat the nine mutation checks included in posttest |
 | `node src/cli.js --help` | Show CLI syntax |
 
-PowerShell users can use `npm.cmd`. Start the web server before opening the address. Set `FLAKEWITNESS_PORT` to change its port. The browser offers four presets, subset selection, live probes, a removal matrix, JSON download and standalone tamper checks. It never accepts a new suite path. Use the CLI for your own trusted code.
+PowerShell users can use `npm.cmd`. Start the web server before opening the address. Set `FLAKEWITNESS_PORT` to change its port. The browser offers five presets, subset selection, live probes, a removal matrix, JSON download and standalone tamper checks. It never accepts a new suite path. Use the CLI for your own trusted code.
 
 ### Diagnose and replay
 
@@ -42,6 +44,24 @@ Find requires an unused output path. Use `--` before filenames beginning with a 
 | Remove FW_STRICT_TAX | 3/3 pass |
 
 This is **1-minimal, verified in these runs under this configuration**. Other failing sets can exist. Removing multiple factors at once may produce a smaller failing set.
+
+## Explain, reproduce, report
+
+Use a saved witness to inspect shared state, export a single-run reproducer or prepare a Markdown bug report.
+
+```sh
+node src/cli.js explain fixtures/configs/checkout.json fixtures/checkout.witness.json
+node src/cli.js repro   fixtures/configs/checkout.json fixtures/checkout.witness.json repro.mjs
+node src/cli.js report  fixtures/configs/checkout.json fixtures/checkout.witness.json
+```
+
+- **explain** instruments one fresh `suite` run. It matches earlier writes with later reads of context keys, selected synchronous file operations and some global properties. Checkout shows `ctx.promo`, `ctx.role` and a read of `FW_STRICT_TAX`. The tracer omits environment values. Instrumentation can affect behavior, miss accesses or associate a read with an overwritten value. These are clues only. Native tests support replay without tracing.
+- **repro** exports a plain Node module for either adapter. Run `node repro.mjs`. Exit 1 means the expected error reproduced, 0 means the target passed, and 2 indicates another outcome. Keep the trusted suite and its dependencies in the same relative location. The generated script embeds selected environment values. Inspect them before sharing. The export checks both digests, but the generated script performs one trial without independent verification or fingerprint checks.
+- **report** re-verifies the witness and prints Markdown with the verdict, retained factors, fresh outcomes and confidence bounds. It includes trace clues only after successful verification. Review the output for sensitive test names and error messages before posting.
+
+The [stale-cache fixture](fixtures/configs/stale-cache.json) combines a price file, a global flag and an environment override. The dashboard shows the explanation in its “Why it fails” panel. Try `node src/cli.js explain fixtures/configs/stale-cache.json fixtures/stale-cache.witness.json`.
+
+The GitHub Actions workflow runs `npm test` and `npm run demo` on Windows and Ubuntu with Node 20, 22 and 24. See the [MIT license](LICENSE).
 
 ## Draft from a CI report
 

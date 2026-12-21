@@ -31,7 +31,7 @@ test('loopback assets, limits, live diagnosis and independent replay', async t =
   assert.equal((await call('/api/diagnose')).code,405);
   assert.equal((await call('/api/diagnose','POST','x'.repeat(262144))).code,413);
   assert.equal((await call('/api/diagnose','POST',{}, {Origin:'https://example.test'})).code,403);
-  assert.equal(JSON.parse((await call('/api/presets')).text).length,4);
+  assert.equal(JSON.parse((await call('/api/presets')).text).length,5);
   const diagnose = (body, headers) => call('/api/diagnose','POST',body,headers);
   assert.equal((await diagnose({preset:'order',factors:['step:unknown']})).code,400);
   const live = await diagnose({preset:'stochastic'}, {Accept:'application/x-ndjson'});
@@ -40,7 +40,9 @@ test('loopback assets, limits, live diagnosis and independent replay', async t =
   assert.equal(events.at(-1).status,'inconclusive');
   const response = await diagnose({preset:'order',factors:['step:createDuplicateUser']});
   assert.equal(response.code,200,response.text);
-  const {config,witness,verification} = JSON.parse(response.text);
+  const {config,witness,verification,explanation} = JSON.parse(response.text);
+  assert.equal(explanation.reproducedInTrace,true);
+  assert.ok(explanation.handoffs.some(h => h.key === 'users.json'));
   assert.equal(verification.status,'verified');
   const replay = patch => call('/api/verify','POST',{config,witness:{...witness,...patch}});
   assert.equal((await replay({command:'disallowed'})).code,400);

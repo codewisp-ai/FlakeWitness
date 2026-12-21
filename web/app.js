@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const names = { checkout:'Compound checkout', order:'Welcome email', timezone:'Invoice time zone', stochastic:'Cyclic failure' };
+const names = { checkout:'Compound checkout', order:'Welcome email', timezone:'Invoice time zone', stochastic:'Cyclic failure', 'stale-cache':'Stale cache' };
 const node = (tag,text,cls='') => {
   const el = document.createElement(tag);
   el.textContent = text;
@@ -18,6 +18,7 @@ function clear() {
   $('timeline').replaceChildren();
   $('matrix').textContent = 'Run a diagnosis to compare the witness with each removal.';
   $('fingerprint').textContent = $('claim').value = '';
+  $('why').textContent = 'Run a diagnosis to see which state each retained factor hands to the target.';
   $('status').textContent = 'Ready';
   total = document.querySelectorAll('input:checked').length;
   $('summary').textContent = total + ' factors selected';
@@ -56,6 +57,17 @@ function probe(item) {
   const sizes = [total];
   for (const r of rows) if (r.verdict === 'fail' && r.factors.length < sizes.at(-1)) sizes.push(r.factors.length);
   $('summary').textContent = sizes.join(' → ') + ' factors · ' + rows.reduce((n,r)=>n+r.runs,0) + ' trials';
+}
+function why(explanation) {
+  const box = $('why');
+  box.replaceChildren();
+  if (!explanation?.supported) {
+    box.textContent = explanation?.reason ?? 'No explanation available.';
+    return;
+  }
+  const list = document.createElement('ul');
+  for (const line of explanation.lines) list.append(node('li',line));
+  box.append(list,node('small',explanation.caveat));
 }
 function matrix(report) {
   $('status').textContent = report.status;
@@ -116,12 +128,14 @@ $('find').onclick = () => {
     config = result.config;
     $('claim').value = JSON.stringify(result.witness,null,2);
     matrix(result.verification);
+    why(result.explanation);
   });
 };
 $('verify').onclick = () => run(async () => {
   matrix(await post('verify',{config,witness:JSON.parse($('claim').value)}));
 });
 $('claim').oninput = () => {
+  $('why').textContent = 'Witness edited. Run a new diagnosis for a fresh trace.';
   $('status').textContent = 'Edited · replay needed';
   $('matrix').textContent = 'Awaiting independent verification.';
   $('fingerprint').textContent = '';

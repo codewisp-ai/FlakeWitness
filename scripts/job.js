@@ -10,7 +10,12 @@ try {
     const { find } = await import('../src/find.js');
     const result = find(config, probe => emit({ probe }));
     const verification = result.witness ? verify(config, result.witness) : null;
-    emit({ config, ...result, verification });
+    let explanation = null;
+    if (result.witness && verification?.status === 'verified') {
+      const { explain } = await import('../src/explain.js');
+      explanation = explain(config, result.witness);
+    }
+    emit({ config, ...result, verification, explanation });
   }
 } catch {
   emit({ error: 'Invalid witness or configuration' });

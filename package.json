@@ -3,13 +3,21 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": {"node": ">=18.18.0"},
+  "engines": {
+    "node": ">=18.18.0"
+  },
   "scripts": {
     "test": "node --test",
     "posttest": "node scripts/mutate.js",
     "mutate": "node scripts/mutate.js",
     "demo": "node scripts/demo.js",
     "web": "node scripts/web.js",
-    "replay": "node src/cli.js replay fixtures/configs/checkout.json fixtures/checkout.witness.json"
+    "replay": "node src/cli.js replay fixtures/configs/checkout.json fixtures/checkout.witness.json",
+    "explain": "node src/cli.js explain fixtures/configs/checkout.json fixtures/checkout.witness.json",
+    "report": "node src/cli.js report fixtures/configs/checkout.json fixtures/checkout.witness.json"
+  },
+  "license": "MIT",
+  "bin": {
+    "flakewitness": "src/cli.js"
   }
 }
